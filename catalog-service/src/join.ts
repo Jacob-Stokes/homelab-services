@@ -21,6 +21,7 @@ export interface ContainerDetail {
   restart?: string;
   networkMode?: string;
   networks?: string[];
+  oneShot?: boolean;
   running: boolean;
 }
 
@@ -120,7 +121,7 @@ export function buildCatalog(
     const expectedContainers =
       hint.containers ??
       (composeContainers.length > 0
-        ? composeContainers.map((c) => c.name)
+        ? composeContainers.filter((c) => !c.oneShot).map((c) => c.name)
         : inferContainers(serviceName, beszel.containers));
 
     const runningContainers = expectedContainers.filter((n) => runningByName.has(n));
@@ -164,6 +165,7 @@ export function buildCatalog(
         restart: c?.restart,
         networkMode: c?.networkMode,
         networks: c?.networks,
+        ...(c?.oneShot ? { oneShot: true } : {}),
         running: !!live,
       };
     });
