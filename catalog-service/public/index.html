@@ -1,282 +1,585 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>catalog — jacob.st services</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalog</title>
 <style>
-  :root {
-    --bg: #0e0f14;
-    --bg-2: #151721;
-    --border: #272a37;
-    --text: #e4e5ea;
-    --muted: #8a8d9a;
-    --faint: #5c5f6e;
-    --accent: #7f6df2;
-    --ok: #7fcf8b;
-    --warn: #f0bd7c;
-    --err: #ee7a7a;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
-  header { padding: 24px 32px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline; gap: 24px; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.02em; }
-  header .meta { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-  main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
-  .controls { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-  input[type=search], select { background: var(--bg-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-size: 13px; font-family: inherit; }
-  input[type=search] { flex: 1; min-width: 220px; }
-  label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; cursor: pointer; }
-  input[type=checkbox] { accent-color: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
-  .card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; transition: border-color 0.15s; }
-  .card:hover { border-color: var(--accent); }
-  .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
-  .card h3 { margin: 0; font-size: 15px; font-weight: 600; }
-  .card .category { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
-  .card .desc { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
-  .urls { margin-top: 10px; }
-  .urls a { display: block; color: var(--accent); font-family: var(--mono); font-size: 12px; margin-bottom: 2px; text-decoration: none; }
-  .urls a:hover { text-decoration: underline; }
-  .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
-  .pill { background: var(--bg); border: 1px solid var(--border); padding: 2px 8px; border-radius: 10px; }
-  .status-running { color: var(--ok); }
-  .status-partial { color: var(--warn); }
-  .status-stopped { color: var(--err); }
-  .status-unknown { color: var(--faint); }
-  .tags { margin-top: 6px; }
-  .tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); color: var(--faint); padding: 1px 7px; border-radius: 10px; font-size: 11px; margin: 2px 4px 0 0; }
-  details { margin-top: 10px; font-size: 12px; color: var(--muted); }
-  summary { cursor: pointer; color: var(--faint); }
-  details pre { margin: 8px 0 0; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-family: var(--mono); font-size: 11px; overflow-x: auto; color: var(--muted); }
-  .empty { color: var(--faint); padding: 40px; text-align: center; }
-  footer { padding: 24px 32px; color: var(--faint); font-size: 12px; font-family: var(--mono); }
-  .banner { background: rgba(238, 122, 122, 0.1); border: 1px solid var(--err); color: var(--err); padding: 10px 14px; border-radius: 6px; margin-bottom: 20px; font-family: var(--mono); font-size: 12px; }
-  /* Keys panel */
-  .panel { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
-  .panel h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
-  .panel .row { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
-  .panel .row:last-child { border-bottom: none; }
-  .panel .row .name { flex: 1; font-weight: 500; }
-  .panel .row .meta { color: var(--faint); font-size: 12px; font-family: var(--mono); }
-  .panel button { background: var(--accent); color: white; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 12px; font-family: inherit; }
-  .panel button.danger { background: transparent; border: 1px solid var(--err); color: var(--err); }
-  .panel button:hover { opacity: 0.85; }
-  .new-key-banner { background: rgba(127, 109, 242, 0.1); border: 1px solid var(--accent); color: var(--text); padding: 12px 14px; border-radius: 6px; margin-bottom: 12px; }
-  .new-key-banner code { background: var(--bg); padding: 4px 8px; border-radius: 4px; font-family: var(--mono); font-size: 12px; word-break: break-all; user-select: all; }
-  .new-key-banner .warn { color: var(--warn); font-size: 11px; margin-top: 6px; display: block; }
-  .toggle-link { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; margin-bottom: 12px; font-size: 13px; }
+:root{
+  --bg:#f4f5f3;--card:#fff;--ink:#1c2320;--mut:#66716b;--faint:#8b958f;--line:#d8ded9;--soft:#eef1ee;
+  --priv:#0f7a63;--priv-bg:#e2f2ec;--pub:#2f5fb3;--pub-bg:#e4ecfa;--int:#7a817d;--int-bg:#eceeec;
+  --down:#b3261e;--down-bg:#fbe4e2;--hit:#9a5b00;--hit-bg:#fbefd9;
+  --ok:#2e7d32;--warn:#9a5b00;--err:#b3261e;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121614;--card:#1b201e;--ink:#e5ebe7;--mut:#8f9b95;--faint:#6d7872;--line:#313a35;--soft:#232a27;
+  --priv:#5cc9ad;--priv-bg:#173229;--pub:#86a9ec;--pub-bg:#1b2840;--int:#9aa29e;--int-bg:#262c29;
+  --down:#f08a82;--down-bg:#3b1d1b;--hit:#e8b15c;--hit-bg:#3a2d17;
+  --ok:#7fcf8b;--warn:#f0bd7c;--err:#ee7a7a;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif}
+a{color:var(--priv)}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+h1{font-size:17px;margin:0}
+.meta{color:var(--mut);font-size:12.5px}
+.tabs{display:flex;gap:4px;background:var(--soft);border-radius:9px;padding:3px}
+.tabs a{padding:4px 14px;border-radius:7px;text-decoration:none;color:var(--mut);font-weight:500}
+.tabs a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+#mq{margin-left:auto;min-width:220px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--priv);outline-offset:2px}
+.banner{margin:12px 20px 0;padding:9px 13px;border-radius:8px;background:var(--down-bg);color:var(--down);font-size:13px}
+.hidden{display:none!important}
+
+/* ===== Map ===== */
+#mapView{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:18px 20px;max-width:1600px;margin:auto}
+#stage{position:relative}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+#wires path{fill:none;stroke-width:1.6;opacity:.75}
+#wires .need{stroke:var(--ink)}
+#wires .use{stroke:var(--mut);stroke-dasharray:4 4}
+#wires .flow{stroke:var(--priv);stroke-width:2.4;opacity:.9}
+#wires .dep{stroke:var(--down);stroke-dasharray:3 3}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.way{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-top:4px solid var(--c)}
+.way b{display:block;color:var(--c)}
+.way span{color:var(--mut);font-size:12.5px}
+.way.on{background:var(--cb)}
+.servers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.srv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.srv.big{grid-column:1/-1}
+.srv.isdown{border-color:var(--down);box-shadow:0 0 0 1px var(--down)}
+.srvtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.srvtop h2{font-size:16px;margin:0}
+.srvtop .mut{flex:1;min-width:160px}
+.downbtn{font-size:12.5px;color:var(--down);border:1px solid var(--line);border-radius:7px;padding:3px 9px;white-space:nowrap}
+.downbtn:hover{border-color:var(--down)}
+.srvstat{font-size:12px}
+.groups{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px}
+.grp h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:8px 0 5px;font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tile{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;background:var(--cb);border:1px solid transparent;border-left:4px solid var(--c);border-radius:7px;padding:4px 9px;transition:opacity .15s}
+.tile img{width:15px;height:15px;object-fit:contain}
+.tile small{color:var(--mut);font-size:11.5px}
+.tile:hover{border-color:var(--c)}
+.tile.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.tile.dim{opacity:.22}
+.tile.down{background:var(--down-bg);border-left-color:var(--down)}
+.tile.hit{background:var(--hit-bg);border-left-color:var(--hit)}
+.tile .no{position:absolute;top:-8px;right:-8px;background:var(--priv);color:var(--card);border-radius:50%;width:19px;height:19px;font-size:11px;line-height:19px;text-align:center;font-weight:700}
+.tile .bad{width:7px;height:7px;border-radius:50%;background:var(--err)}
+.tile .bad.partial{background:var(--warn)}
+.r-tailnet{--c:var(--priv);--cb:var(--priv-bg)}
+.r-tunnel{--c:var(--pub);--cb:var(--pub-bg)}
+.r-internal{--c:var(--int);--cb:var(--int-bg)}
+aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;align-self:start;position:sticky;top:64px;max-height:calc(100vh - 82px);overflow:auto}
+aside h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+aside h2 img{width:22px;height:22px;object-fit:contain}
+aside h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px;font-weight:600}
+aside p{margin:6px 0}
+.mut{color:var(--mut)}
+.kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;margin:10px 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
+.link{color:var(--priv);text-decoration:underline;text-underline-offset:2px}
+.list button{display:block;width:100%;padding:6px 8px;border-radius:7px}
+.list button:hover{background:var(--soft)}
+.list small{display:block;color:var(--mut)}
+ol.steps{padding-left:0;list-style:none;margin:8px 0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;margin:0 0 10px}
+ol.steps li::before{content:counter(s);background:var(--priv);color:var(--card);border-radius:50%;width:21px;height:21px;font-size:12px;line-height:21px;text-align:center;font-weight:700}
+.flows button{display:block;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.flows button:hover{border-color:var(--priv)}
+.legend{display:grid;gap:6px;margin:8px 0}
+.legend div{display:flex;gap:8px;align-items:center}
+.sw{width:14px;height:14px;border-radius:3px;background:var(--cb);border-left:4px solid var(--c)}
+.pill{display:inline-block;border-radius:6px;padding:1px 7px;background:var(--cb,var(--soft));color:var(--c,var(--mut));font-size:12px}
+.back{font-size:13px;color:var(--mut);margin-bottom:10px}
+.back:hover{color:var(--ink)}
+.chip{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 7px;margin:2px 3px 2px 0}
+aside details{margin:8px 0;font-size:12.5px}
+aside summary{cursor:pointer;color:var(--mut)}
+pre,code{font-family:var(--mono);font-size:11.5px}
+pre{background:var(--soft);border-radius:6px;padding:8px;overflow-x:auto;margin:6px 0 0;white-space:pre-wrap}
+.ct{padding:6px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px}
+.ct:last-child{border-bottom:0}
+
+/* ===== List ===== */
+#listView{padding:18px 20px;max-width:1500px;margin:auto}
+.controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.controls input[type=search]{flex:1;min-width:220px}
+label{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--priv)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card:hover{border-color:var(--priv)}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+.card h3{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h3 img{width:18px;height:18px;object-fit:contain}
+.card .category{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.card .desc{color:var(--mut);font-size:13px;margin:6px 0 10px}
+.urls a{display:block;font-family:var(--mono);font-size:12px;margin-bottom:2px;text-decoration:none}
+.urls a:hover{text-decoration:underline}
+.meta-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--mut);font-family:var(--mono)}
+.meta-row .tag-pill{background:var(--soft);padding:2px 8px;border-radius:10px}
+.st-running{color:var(--ok)}.st-partial{color:var(--warn)}.st-stopped{color:var(--err)}.st-unknown{color:var(--faint)}
+.tags{margin-top:6px}
+.tag{display:inline-block;background:var(--soft);color:var(--mut);padding:1px 7px;border-radius:10px;font-size:11px;margin:2px 4px 0 0}
+.card details{margin-top:10px;font-size:12px;color:var(--mut)}
+.card summary{cursor:pointer;color:var(--faint)}
+.onmap{font-size:12px;margin-top:10px;display:inline-block}
+.empty{color:var(--faint);padding:40px;text-align:center}
+footer{padding:16px 20px;color:var(--faint);font-size:12px;font-family:var(--mono);max-width:1500px;margin:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-size:14px}
+.panel .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.panel .row:last-child{border-bottom:none}
+.panel .row .name{flex:1;font-weight:500}
+.panel .row .rmeta{color:var(--faint);font-size:12px;font-family:var(--mono)}
+.btn{background:var(--priv);color:var(--card);border-radius:6px;padding:6px 12px;font-size:12.5px}
+.btn.danger{background:transparent;border:1px solid var(--err);color:var(--err)}
+.new-key{background:var(--priv-bg);border:1px solid var(--priv);padding:12px 14px;border-radius:8px;margin-bottom:12px}
+.new-key code{display:inline-block;background:var(--card);padding:4px 8px;border-radius:4px;word-break:break-all;user-select:all;margin:6px 0}
+.new-key .warn{color:var(--warn);font-size:12px;display:block}
+.toggle-link{color:var(--priv);font-size:13px;margin-bottom:12px}
+@media (max-width:980px){
+  #mapView{grid-template-columns:1fr}
+  aside{position:static;max-height:none;order:-1}
+  .servers,.ways{grid-template-columns:1fr}
+  #mq{margin-left:0;width:100%}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>catalog <span style="color: var(--faint); font-weight: 400;">— jacob.st services</span></h1>
-  <div class="meta" id="meta">loading…</div>
+  <h1>Catalog</h1>
+  <nav class="tabs" aria-label="View">
+    <a href="#map" id="tabMap" class="on">Map</a>
+    <a href="#list" id="tabList">List</a>
+  </nav>
+  <span class="meta" id="meta">Loading</span>
+  <input id="mq" type="search" placeholder="Find a service" aria-label="Find a service on the map">
 </header>
+<div id="banner"></div>
 
-<main>
+<main id="mapView">
+  <section id="stage" aria-label="Map of services by server">
+    <svg id="wires" aria-hidden="true"></svg>
+    <div class="ways" id="ways"></div>
+    <div class="servers" id="servers"></div>
+  </section>
+  <aside id="side" aria-live="polite"></aside>
+</main>
+
+<main id="listView" class="hidden">
   <div class="controls">
-    <input type="search" id="q" placeholder="filter by name, hostname, tag, description…" />
-    <select id="host"><option value="">all hosts</option></select>
-    <select id="category"><option value="">all categories</option></select>
-    <select id="status"><option value="">all statuses</option><option>running</option><option>partial</option><option>stopped</option><option>unknown</option></select>
-    <label><input type="checkbox" id="internal" /> show internal</label>
+    <input type="search" id="q" placeholder="Filter by name, hostname, tag, description" aria-label="Filter services">
+    <select id="host" aria-label="Host"><option value="">All hosts</option></select>
+    <select id="category" aria-label="Category"><option value="">All categories</option></select>
+    <select id="reachF" aria-label="Reached"><option value="">Reached any way</option><option value="tailnet">Private</option><option value="tunnel">Public</option><option value="internal">Internal only</option></select>
+    <select id="status" aria-label="Status"><option value="">All statuses</option><option>running</option><option>partial</option><option>stopped</option><option>unknown</option></select>
+    <label><input type="checkbox" id="internal"> Show internal</label>
   </div>
-
-  <button class="toggle-link" id="toggleKeys">⚙ manage api keys</button>
-  <div id="keysPanel" class="panel" style="display:none">
+  <button class="toggle-link" id="toggleKeys">Manage API keys</button>
+  <div id="keysPanel" class="panel hidden">
     <h2>API keys</h2>
     <div id="newKeyBanner"></div>
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <input type="text" id="newKeyName" placeholder="key name (e.g. everything-app)" style="flex:1; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:6px 10px; font-size:13px; font-family:inherit;" />
-      <button id="createKey">create</button>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input type="text" id="newKeyName" placeholder="Key name, for example windmill" style="flex:1">
+      <button class="btn" id="createKey">Create</button>
     </div>
     <div id="keysList"></div>
   </div>
-
-  <div id="banner"></div>
   <div id="grid" class="grid"></div>
-  <div id="empty" class="empty" style="display:none">no services match</div>
+  <div id="empty" class="empty hidden">No services match</div>
+  <footer id="footer"></footer>
 </main>
 
-<footer id="footer"></footer>
-
 <script>
-let state = { services: [] };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WAYS = {
+  tailnet:  ["Private", "Only your devices on Tailscale. Private DNS answers the name and Caddy adds HTTPS. Not on the public internet."],
+  tunnel:   ["Public", "Reachable from the internet, mostly through a Cloudflare Tunnel. Most still ask for a login."],
+  internal: ["Internal only", "No address of its own. Other services reach it on the same server."],
+};
+const SOURCE = { host: "", notes: " (from notes)", catalog: " (from its catalog.yml)", auto: " (worked out)" };
 
-function badge(status) {
-  return `<span class="pill status-${status}">${status}</span>`;
+let data = { services: [], map: { servers: [], flows: [], hidden: [], problems: [] }, builtAt: null };
+let by = {};
+let st = { kind: "home" };
+let view = "map";
+
+// ---------- loading ----------
+async function getJSON(url){
+  const r = await fetch(url);
+  if (r.status === 401) throw new Error("Not signed in: this page needs the admin session.");
+  if (!r.ok) throw new Error(url + " returned " + r.status);
+  return r.json();
+}
+async function load(){
+  try {
+    const [svc, map] = await Promise.all([getJSON("/api/services?internal=true"), getJSON("/api/map")]);
+    data = { services: svc.services, map, builtAt: svc.builtAt };
+    by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
+    $("#meta").textContent = `${svc.count} services, built ${new Date(svc.builtAt).toLocaleTimeString()}`;
+    $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
+    populateFilters();
+    if (!loaded) { readHash(); loaded = true; }
+    renderAll();
+  } catch (e) {
+    $("#banner").innerHTML = `<div class="banner">${esc(e.message)}</div>`;
+  }
+}
+let loaded = false;
+
+function renderAll(){
+  if (view === "map") { drawStatic(); apply(); } else renderList();
 }
 
-function card(s) {
-  const urls = s.hostnames.map(h => `<a href="https://${h}" target="_blank">https://${h}</a>`).join("");
-  const ports = s.ports.length ? s.ports.map(p => `:${p}`).join(" ") : "—";
-  const tags = s.tags.map(t => `<span class="tag">${t}</span>`).join("");
-  const secrets = s.infisical_secrets.length
-    ? `<details><summary>Infisical keys (${s.infisical_secrets.length})</summary><pre>${s.infisical_secrets.join("\n")}</pre></details>`
-    : "";
-  const containers = (s.containerDetails && s.containerDetails.length)
-    ? `<details><summary>containers (${s.containerDetails.filter(c=>c.running).length}/${s.containerDetails.length})</summary>` +
-      s.containerDetails.map(c => {
-        const lines = [];
-        lines.push(`<div style="font-weight:600;color:${c.running ? 'var(--ok)' : 'var(--err)'}">${c.running ? '●' : '○'} ${c.name}</div>`);
-        if (c.image) lines.push(`<div style="color:var(--faint)">${c.image}</div>`);
-        if (c.ports && c.ports.length) lines.push(`<div>ports: ${c.ports.map(p=>`<code>${p}</code>`).join(" ")}</div>`);
-        if (c.volumes && c.volumes.length) lines.push(`<div>volumes: ${c.volumes.length}</div>`);
-        if (c.dependsOn && c.dependsOn.length) lines.push(`<div>depends on: ${c.dependsOn.join(", ")}</div>`);
-        if (c.networks && c.networks.length) lines.push(`<div>networks: ${c.networks.join(", ")}</div>`);
-        if (c.networkMode) lines.push(`<div>network_mode: ${c.networkMode}</div>`);
-        if (c.hasHealthcheck) lines.push(`<div>✓ healthcheck</div>`);
-        return `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--mono)">${lines.join("")}</div>`;
-      }).join("") +
-      `</details>`
-    : "";
-  const access = s.access.length && s.access[0].policies.length
-    ? `<details><summary>auth (${s.access[0].policies.length} ${s.access[0].policies.length === 1 ? "policy" : "policies"})</summary><pre>${s.access.map(a => a.policies.map(p => `${p.decision}: ${p.identities.join(", ")}`).join("\n")).join("\n")}</pre></details>`
-    : "";
+// ---------- map: model ----------
+const onMap = () => data.services.filter(s => !data.map.hidden.includes(s.id));
+const needs = id => (by[id]?.needs || []).filter(e => by[e.service]);
+const users = id => (by[id]?.used_by || []).filter(e => by[e.service]);
+const servers = () => {
+  const known = data.map.servers.map(s => s.name);
+  const extra = [...new Set(onMap().map(s => s.host))].filter(h => !known.includes(h)).map(name => ({ name, status: "unknown" }));
+  return [...data.map.servers, ...extra].filter(sv => onMap().some(s => s.host === sv.name));
+};
 
-  return `
-    <div class="card">
-      <div class="top">
-        <h3 style="display:flex;align-items:center;gap:8px">
-          ${s.icon_url ? `<img src="${s.icon_url}" alt="" style="width:18px;height:18px;object-fit:contain" onerror="this.style.display='none'"/>` : ""}
-          ${s.name}
-        </h3>
-        ${badge(s.status)}
-      </div>
-      ${s.category ? `<div class="category">${s.category}</div>` : ""}
-      ${s.description ? `<div class="desc">${s.description}</div>` : ""}
-      <div class="urls">${urls || "<span style='color:var(--faint)'>no public URL</span>"}</div>
-      <div class="meta-row">
-        <span class="pill">${s.host}</span>
-        <span class="pill">${ports}</span>
-        ${s.internal ? '<span class="pill" style="color:var(--faint)">internal</span>' : ""}
-        ${(s.networks && s.networks.length) ? s.networks.map(n => `<span class="pill" style="color:var(--accent)">${n}</span>`).join("") : ""}
-      </div>
-      ${tags ? `<div class="tags">${tags}</div>` : ""}
-      ${containers}
-      ${access}
-      ${secrets}
-      ${s.docs_url ? `<div style="margin-top: 10px;"><a href="${s.docs_url}" target="_blank" style="color:var(--faint); font-size: 12px;">docs ↗</a></div>` : ""}
+// ---------- map: drawing ----------
+function drawStatic(){
+  const S = onMap();
+  $("#ways").innerHTML = Object.entries(WAYS).map(([k,[n,d]]) =>
+    `<button class="way r-${k}" data-way="${k}"><b>${n} <span class="mut">(${S.filter(s => s.reach === k).length})</span></b><span>${d}</span></button>`).join("");
+  $("#servers").innerHTML = servers().map(sv => {
+    const mine = S.filter(s => s.host === sv.name);
+    const order = data.map.groups || [];
+    const rank = g => { const i = order.indexOf(g); return i < 0 ? 999 : i; };
+    const groups = [...new Set(mine.map(s => s.group))].sort((a, b) => rank(a) - rank(b));
+    const up = sv.status === "up";
+    const stat = sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat ${up ? "st-running" : "st-stopped"}">${up ? "up" : esc(sv.status)}</span>`;
+    return `<div class="srv ${mine.length > 12 ? "big" : ""}" data-srv-card="${esc(sv.name)}">
+      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span><button class="downbtn" data-down="${esc(sv.name)}">What breaks if it goes down</button></div>
+      <div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+function tile(s){
+  const n = users(s.id).length;
+  const bad = s.status === "stopped" ? `<span class="bad" title="stopped"></span>` : s.status === "partial" ? `<span class="bad partial" title="partly running"></span>` : "";
+  const addr = s.hostnames[0] ? " · " + s.hostnames[0] : "";
+  return `<button class="tile r-${s.reach}" data-s="${esc(s.id)}" title="${esc(WAYS[s.reach][0] + addr + " · " + s.status)}">${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${esc(s.title)}${bad}${n >= 5 ? `<small>${n} need it</small>` : ""}</button>`;
+}
+
+function apply(){
+  const tiles = [...document.querySelectorAll(".tile")];
+  tiles.forEach(t => { t.classList.remove("sel","dim","down","hit"); t.querySelector(".no")?.remove(); });
+  document.querySelectorAll(".srv").forEach(c => c.classList.toggle("isdown", st.kind === "down" && c.dataset.srvCard === st.srv));
+  document.querySelectorAll(".way").forEach(w => w.classList.toggle("on", st.kind === "way" && w.dataset.way === st.w));
+  const q = $("#mq").value.trim().toLowerCase();
+  const T = id => document.querySelector(`.tile[data-s="${CSS.escape(id)}"]`);
+  const mark = (id, c) => T(id)?.classList.add(c);
+  const wires = [];
+  let keep = null;
+  if (st.kind === "svc" && by[st.id]){
+    keep = new Set([st.id, ...needs(st.id).map(e => e.service), ...users(st.id).map(e => e.service)]);
+    mark(st.id, "sel");
+    needs(st.id).forEach(e => wires.push([st.id, e.service, "need"]));
+    // a hub with many dependents is clearer highlighted than wired
+    if (users(st.id).length <= 12) users(st.id).forEach(e => wires.push([e.service, st.id, "use"]));
+  } else if (st.kind === "down"){
+    const own = new Set(onMap().filter(s => s.host === st.srv).map(s => s.id));
+    own.forEach(id => mark(id, "down"));
+    hitBy(own).forEach((es, id) => { mark(id, "hit"); es.forEach(e => wires.push([id, e.service, "dep"])); });
+  } else if (st.kind === "flow" && data.map.flows[st.i]){
+    keep = new Set(); let prev = null;
+    data.map.flows[st.i].steps.forEach((s, i) => s.ids.forEach(id => {
+      keep.add(id);
+      const t = T(id);
+      if (t && !t.querySelector(".no")) t.insertAdjacentHTML("beforeend", `<span class="no">${i+1}</span>`);
+      if (prev && prev !== id) wires.push([prev, id, "flow"]);
+      prev = id;
+    }));
+  } else if (st.kind === "way"){
+    keep = new Set(onMap().filter(s => s.reach === st.w).map(s => s.id));
+  }
+  tiles.forEach(t => {
+    const s = by[t.dataset.s];
+    const miss = q && !searchText(s).includes(q);
+    if ((keep && !keep.has(s.id)) || miss) t.classList.add("dim");
+  });
+  drawWires(wires);
+  $("#side").innerHTML = side();
+}
+// services on other servers that need something on this one
+function hitBy(own){
+  const m = new Map();
+  onMap().filter(s => !own.has(s.id)).forEach(s => {
+    const es = needs(s.id).filter(e => own.has(e.service));
+    if (es.length) m.set(s.id, es);
+  });
+  return m;
+}
+const searchText = s => [s.name, s.title, s.summary, s.description, ...s.hostnames, ...s.tags, ...s.containers].join(" ").toLowerCase();
+
+function drawWires(ws){
+  const box = $("#stage").getBoundingClientRect();
+  const c = id => { const el = document.querySelector(`.tile[data-s="${CSS.escape(id)}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left + r.width/2 - box.left, r.top + r.height/2 - box.top]; };
+  $("#wires").innerHTML = ws.map(([a,b,cls]) => {
+    const p = c(a), q = c(b); if (!p || !q) return "";
+    const [x1,y1] = p, [x2,y2] = q, dx = x2-x1, dy = y2-y1;
+    const mx = (x1+x2)/2 - dy*0.15, my = (y1+y2)/2 + dx*0.15;
+    return `<path class="${cls}" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}"/>`;
+  }).join("");
+}
+
+// ---------- map: side panel ----------
+const back = `<button class="back" data-home>&larr; Overview</button>`;
+const why = e => (e.why || "") + (SOURCE[e.source] || "");
+const sbtn = (id, sub) => `<button data-s="${esc(id)}">${esc(by[id].title)} <span class="mut">${esc(by[id].host)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+const reachPill = r => `<span class="pill r-${r}">${WAYS[r][0]}</span>`;
+
+function containersBlock(s){
+  if (!s.containerDetails?.length) return "";
+  return `<details><summary>Containers (${s.containerDetails.filter(c => c.running).length}/${s.containerDetails.length} running)</summary>` +
+    s.containerDetails.map(c => {
+      const l = [`<div style="font-weight:600" class="${c.running ? "st-running" : "st-stopped"}">${c.running ? "running" : "not running"}: ${esc(c.name)}</div>`];
+      if (c.image) l.push(`<div class="mut">${esc(c.image)}</div>`);
+      if (c.ports?.length) l.push(`<div>ports: ${c.ports.map(p => `<code>${esc(p)}</code>`).join(" ")}</div>`);
+      if (c.volumes?.length) l.push(`<div>volumes: ${c.volumes.length}</div>`);
+      if (c.dependsOn?.length) l.push(`<div>depends on: ${esc(c.dependsOn.join(", "))}</div>`);
+      if (c.networks?.length) l.push(`<div>networks: ${esc(c.networks.join(", "))}</div>`);
+      if (c.networkMode) l.push(`<div>network_mode: ${esc(c.networkMode)}</div>`);
+      if (c.hasHealthcheck) l.push(`<div>has a healthcheck</div>`);
+      if (c.oneShot) l.push(`<div>one-shot</div>`);
+      return `<div class="ct">${l.join("")}</div>`;
+    }).join("") + `</details>`;
+}
+function accessBlock(s){
+  const gated = s.access.filter(a => a.policies.length);
+  if (!gated.length) return "";
+  return `<details><summary>Cloudflare Access (${gated.length} ${gated.length === 1 ? "address" : "addresses"})</summary><pre>${gated.map(a => esc(a.hostname) + "\n" + a.policies.map(p => "  " + esc(p.decision) + ": " + esc(p.identities.join(", "))).join("\n")).join("\n")}</pre></details>`;
+}
+function secretsBlock(s){
+  if (!s.infisical_secrets.length) return "";
+  return `<details><summary>Infisical keys (${s.infisical_secrets.length})</summary><pre>${esc(s.infisical_secrets.join("\n"))}</pre></details>`;
+}
+function authBlock(s){
+  if (!s.auth) return "";
+  return `<details><summary>How agents authenticate: ${esc(s.auth.type)}</summary><pre>${esc(JSON.stringify(s.auth, null, 2))}</pre></details>`;
+}
+function linksRow(s){
+  const out = [];
+  if (s.links?.beszel) out.push(`<a class="link" href="${esc(s.links.beszel)}" target="_blank" rel="noopener">Beszel</a>`);
+  if (s.links?.obsidian) out.push(`<a class="link" href="${esc(s.links.obsidian)}">Obsidian note</a>`);
+  if (s.docs_url) out.push(`<a class="link" href="${esc(s.docs_url)}" target="_blank" rel="noopener">Docs</a>`);
+  return out.join(" · ");
+}
+function addrList(s){
+  if (!s.addresses?.length) return '<span class="mut">none</span>';
+  return s.addresses.map(a => `<div><a class="link" href="https://${esc(a.hostname)}" target="_blank" rel="noopener">${esc(a.hostname)}</a> ${a.reach ? reachPill(a.reach) : ""}</div>`).join("");
+}
+
+function side(){
+  if (st.kind === "svc" && by[st.id]){
+    const s = by[st.id], n = needs(s.id), u = users(s.id);
+    const desc = s.description && s.description !== s.summary ? `<p class="mut">${esc(s.description)}</p>` : "";
+    const urls = s.urls ? [s.urls.internal && `internal: ${s.urls.internal}`, s.urls.public && `public: ${s.urls.public}`, s.urls.api_base_path && `api: ${s.urls.api_base_path}`].filter(Boolean) : [];
+    const lr = linksRow(s);
+    return `${back}<h2>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.title)}</h2>
+      <p>${esc(s.summary || "")}</p>${desc}
+      <dl class="kv">
+        <dt>Status</dt><dd class="st-${s.status}">${esc(s.status)}${s.missingContainers?.length ? ` <span class="mut">(missing: ${esc(s.missingContainers.join(", "))})</span>` : ""}</dd>
+        <dt>Server</dt><dd>${esc(s.host)}</dd>
+        <dt>Reached</dt><dd>${reachPill(s.reach)}</dd>
+        <dt>Addresses</dt><dd>${addrList(s)}</dd>
+        ${urls.length ? `<dt>URLs</dt><dd><code>${urls.map(esc).join("<br>")}</code></dd>` : ""}
+        ${s.category ? `<dt>Category</dt><dd>${esc(s.category)} <span class="mut">· ${esc(s.type)}</span></dd>` : ""}
+        ${s.tags.length ? `<dt>Tags</dt><dd>${s.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</dd>` : ""}
+        ${s.networks?.length ? `<dt>Networks</dt><dd>${esc(s.networks.join(", "))}</dd>` : ""}
+        ${s.ports?.length ? `<dt>Tunnel ports</dt><dd>${s.ports.map(p => ":" + p).join(" ")}</dd>` : ""}
+        ${s.paths?.docker_services ? `<dt>Folder</dt><dd><code>${esc(s.paths.docker_services)}</code></dd>` : ""}
+        ${lr ? `<dt>Links</dt><dd>${lr}</dd>` : ""}
+      </dl>
+      <h3>Needs (${n.length}) <span class="mut">· solid lines</span></h3><div class="list">${n.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
+      <h3>Needed by (${u.length}) <span class="mut">· ${u.length <= 12 ? "dashed lines" : "highlighted"}</span></h3><div class="list">${u.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
+      <h3>Details</h3>${containersBlock(s)}${accessBlock(s)}${secretsBlock(s)}${authBlock(s)}
+      <p><a class="link" href="#list" data-listq="${esc(s.name)}">Show in the list</a></p>`;
+  }
+  if (st.kind === "down"){
+    const own = onMap().filter(s => s.host === st.srv), ids = new Set(own.map(s => s.id));
+    const hits = hitBy(ids);
+    return `${back}<h2>If ${esc(st.srv)} goes down</h2>
+      <h3>Stops: ${own.length} <span class="mut">· red</span></h3><p>${own.map(s => `<span class="chip">${esc(s.title)}</span>`).join("")}</p>
+      <h3>On other servers, loses something: ${hits.size} <span class="mut">· amber</span></h3>
+      <div class="list">${[...hits].map(([id, es]) => sbtn(id, es.map(e => (e.why || "needs") + ": " + by[e.service].title).join("; "))).join("") || '<p class="mut">Nothing on the other servers depends on it.</p>'}</div>
+      <p class="mut">An amber service can keep working for a while if it already has what it needs: a secret token lasts 30 days. Only the links in catalog are counted.</p>`;
+  }
+  if (st.kind === "flow" && data.map.flows[st.i]){
+    const f = data.map.flows[st.i];
+    return `${back}<h2>${esc(f.title)}</h2><ol class="steps">${f.steps.map(s => `<li><div>${esc(s.text)}${s.ids.length ? `<div>${s.ids.filter(id => by[id]).map(id => `<span class="chip">${esc(by[id].title)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}</ol>
+      <p class="mut">The numbers on the map match these steps.</p>`;
+  }
+  if (st.kind === "way"){
+    const [n, d] = WAYS[st.w], list = onMap().filter(s => s.reach === st.w);
+    return `${back}<h2>${n}</h2><p>${d}</p><h3>${list.length} services</h3><div class="list">${list.map(s => sbtn(s.id, s.hostnames[0] || "")).join("")}</div>`;
+  }
+  const S = onMap();
+  const hubs = S.map(s => [s, users(s.id).length]).filter(x => x[1] >= 5).sort((a,b) => b[1]-a[1]);
+  const down = S.filter(s => s.status === "stopped" || s.status === "partial");
+  const probs = data.map.problems || [];
+  return `<h2>${S.length} services on ${servers().length} servers</h2>
+    <p class="mut">Click a service to see everything catalog knows about it, what it needs and what needs it. Click a coloured card to see everything reached that way.</p>
+    <div class="legend">${Object.entries(WAYS).map(([k,[n]]) => `<div class="r-${k}"><span class="sw"></span>${n}</div>`).join("")}
+      <div><span class="tile" style="padding:0;border:0;background:none"><span class="bad"></span></span>Stopped or partly running</div></div>
+    ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
+    <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
+    <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
+    <h3>What breaks</h3><div class="flows">${servers().map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
+    ${probs.length ? `<h3>Problems in map.yml</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
+}
+
+// ---------- list ----------
+function populateFilters(){
+  const keep = (id, vals, label) => {
+    const el = $(id), cur = el.value;
+    el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option>${esc(v)}</option>`).join("");
+    el.value = cur;
+  };
+  keep("#host", [...new Set(data.services.map(s => s.host))].sort(), "All hosts");
+  keep("#category", [...new Set(data.services.map(s => s.category).filter(Boolean))].sort(), "All categories");
+}
+function card(s){
+  const urls = s.hostnames.map(h => `<a href="https://${esc(h)}" target="_blank" rel="noopener">https://${esc(h)}</a>`).join("");
+  const ports = s.ports.length ? s.ports.map(p => `:${p}`).join(" ") : "no tunnel port";
+  return `<div class="card">
+    <div class="top"><h3>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.name)}</h3><span class="st-${s.status}">${esc(s.status)}</span></div>
+    ${s.category ? `<div class="category">${esc(s.category)}</div>` : ""}
+    ${s.description ? `<div class="desc">${esc(s.description)}</div>` : ""}
+    <div class="urls">${urls || '<span class="mut">No address</span>'}</div>
+    <div class="meta-row">
+      <span class="tag-pill">${esc(s.host)}</span>
+      ${reachPill(s.reach)}
+      <span class="tag-pill">${ports}</span>
+      ${s.internal ? '<span class="tag-pill">internal</span>' : ""}
+      ${(s.networks || []).map(n => `<span class="tag-pill">${esc(n)}</span>`).join("")}
     </div>
-  `;
+    ${s.tags.length ? `<div class="tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${containersBlock(s)}${accessBlock(s)}${secretsBlock(s)}
+    ${s.docs_url ? `<div style="margin-top:8px"><a href="${esc(s.docs_url)}" target="_blank" rel="noopener" style="font-size:12px">Docs</a></div>` : ""}
+    ${data.map.hidden.includes(s.id) ? "" : `<a class="onmap" href="#${esc(s.id)}">Show on the map</a>`}
+  </div>`;
 }
-
-function populateFilters() {
-  const hosts = [...new Set(state.services.map(s => s.host))].sort();
-  const categories = [...new Set(state.services.map(s => s.category).filter(Boolean))].sort();
-  document.getElementById("host").innerHTML = '<option value="">all hosts</option>' + hosts.map(h => `<option>${h}</option>`).join("");
-  document.getElementById("category").innerHTML = '<option value="">all categories</option>' + categories.map(c => `<option>${c}</option>`).join("");
-}
-
-function render() {
-  const q = document.getElementById("q").value.trim().toLowerCase();
-  const host = document.getElementById("host").value;
-  const category = document.getElementById("category").value;
-  const status = document.getElementById("status").value;
-  const internal = document.getElementById("internal").checked;
-
-  let list = state.services;
+function renderList(){
+  const q = $("#q").value.trim().toLowerCase();
+  const host = $("#host").value, category = $("#category").value, status = $("#status").value, reach = $("#reachF").value;
+  const internal = $("#internal").checked;
+  let list = data.services;
   if (!internal) list = list.filter(s => !s.internal);
   if (host) list = list.filter(s => s.host === host);
   if (category) list = list.filter(s => s.category === category);
   if (status) list = list.filter(s => s.status === status);
-  if (q) list = list.filter(s =>
-    s.name.toLowerCase().includes(q) ||
-    (s.description || "").toLowerCase().includes(q) ||
-    s.hostnames.some(h => h.toLowerCase().includes(q)) ||
-    s.tags.some(t => t.toLowerCase().includes(q)) ||
-    s.containers.some(c => c.toLowerCase().includes(q))
-  );
-
-  const grid = document.getElementById("grid");
-  const empty = document.getElementById("empty");
-  if (list.length === 0) {
-    grid.innerHTML = "";
-    empty.style.display = "block";
-  } else {
-    empty.style.display = "none";
-    grid.innerHTML = list.map(card).join("");
-  }
-  document.getElementById("footer").textContent = `${list.length} of ${state.services.length} services`;
+  if (reach) list = list.filter(s => s.reach === reach);
+  if (q) list = list.filter(s => searchText(s).includes(q));
+  $("#grid").innerHTML = list.map(card).join("");
+  $("#empty").classList.toggle("hidden", list.length > 0);
+  $("#footer").textContent = `${list.length} of ${data.services.length} services`;
 }
+["q","host","category","status","reachF","internal"].forEach(id => $("#" + id).addEventListener("input", renderList));
 
-async function load() {
-  const r = await fetch("/api/services?internal=true");
-  const d = await r.json();
-  state.services = d.services;
-  document.getElementById("meta").textContent = `built ${new Date(d.builtAt).toLocaleTimeString()} • ${d.count} services`;
-  if (d.error) {
-    document.getElementById("banner").innerHTML = `<div class="banner">⚠ partial data: ${d.error}</div>`;
-  } else {
-    document.getElementById("banner").innerHTML = "";
-  }
-  populateFilters();
-  render();
-}
-
-["q", "host", "category", "status", "internal"].forEach(id =>
-  document.getElementById(id).addEventListener("input", render),
-);
-
-// Keys panel
-async function loadKeys() {
+// ---------- API keys (admin) ----------
+async function loadKeys(){
+  const list = $("#keysList");
   const r = await fetch("/api/keys");
+  if (!r.ok) { list.innerHTML = `<div class="mut">Could not load keys (${r.status}).</div>`; return; }
   const { keys } = await r.json();
-  const list = document.getElementById("keysList");
-  if (keys.length === 0) {
-    list.innerHTML = '<div style="color:var(--faint); font-size:13px;">no keys yet</div>';
-    return;
-  }
-  list.innerHTML = keys.map(k => `
-    <div class="row">
-      <span class="name">${k.name}</span>
-      <span class="meta">${k.id} · created ${new Date(k.createdAt).toLocaleString()}${k.lastUsed ? ' · last used ' + new Date(k.lastUsed).toLocaleString() : ' · never used'}</span>
-      <button class="danger" data-revoke="${k.id}">revoke</button>
-    </div>
-  `).join("");
-  list.querySelectorAll("button[data-revoke]").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      if (!confirm("Revoke this key? Anything using it will break immediately.")) return;
-      await fetch("/api/keys/" + btn.dataset.revoke, { method: "DELETE" });
-      loadKeys();
-    });
-  });
+  if (!keys.length) { list.innerHTML = '<div class="mut">No keys yet</div>'; return; }
+  list.innerHTML = keys.map(k => `<div class="row">
+      <span class="name">${esc(k.name)}</span>
+      <span class="rmeta">${esc(k.id)} · created ${new Date(k.createdAt).toLocaleString()}${k.lastUsed ? " · last used " + new Date(k.lastUsed).toLocaleString() : " · never used"}</span>
+      <button class="btn danger" data-revoke="${esc(k.id)}">Revoke</button>
+    </div>`).join("");
 }
-
-document.getElementById("toggleKeys").addEventListener("click", () => {
-  const panel = document.getElementById("keysPanel");
-  if (panel.style.display === "none") {
-    panel.style.display = "";
-    loadKeys();
-  } else {
-    panel.style.display = "none";
-  }
+$("#keysList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-revoke]"); if (!b) return;
+  if (!confirm("Revoke this key? Anything using it stops working immediately.")) return;
+  await fetch("/api/keys/" + encodeURIComponent(b.dataset.revoke), { method: "DELETE" });
+  loadKeys();
 });
-
-document.getElementById("createKey").addEventListener("click", async () => {
-  const name = document.getElementById("newKeyName").value.trim();
+$("#toggleKeys").addEventListener("click", () => {
+  const p = $("#keysPanel"); p.classList.toggle("hidden");
+  if (!p.classList.contains("hidden")) loadKeys();
+});
+$("#createKey").addEventListener("click", async () => {
+  const name = $("#newKeyName").value.trim();
   if (!name) { alert("Give the key a name first."); return; }
-  const r = await fetch("/api/keys", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-  if (!r.ok) { alert("Failed to create key"); return; }
-  const result = await r.json();
-  document.getElementById("newKeyBanner").innerHTML = `
-    <div class="new-key-banner">
-      <strong>${result.name}</strong> created. Copy this key now — it will not be shown again:<br/>
-      <code>${result.key}</code>
-      <span class="warn">⚠ ${result.note}</span>
-    </div>
-  `;
-  document.getElementById("newKeyName").value = "";
+  const r = await fetch("/api/keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+  if (!r.ok) { alert("Could not create the key (" + r.status + ")."); return; }
+  const k = await r.json();
+  $("#newKeyBanner").innerHTML = `<div class="new-key"><strong>${esc(k.name)}</strong> created. Copy it now, it is not shown again:<br><code>${esc(k.key)}</code><span class="warn">${esc(k.note)}</span></div>`;
+  $("#newKeyName").value = "";
   loadKeys();
 });
 
-load();
+// ---------- navigation ----------
+function setView(v){
+  view = v;
+  $("#mapView").classList.toggle("hidden", v !== "map");
+  $("#listView").classList.toggle("hidden", v !== "list");
+  $("#mq").classList.toggle("hidden", v !== "map");
+  $("#tabMap").classList.toggle("on", v === "map");
+  $("#tabList").classList.toggle("on", v === "list");
+  renderAll();
+}
+// links straight to a view: #map, #list, #<service>, #down-<server>, #flow-3
+function readHash(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "list") { view = "list"; return; }
+  view = "map";
+  if (by[h]) st = { kind: "svc", id: h };
+  else if (h.startsWith("down-")) st = { kind: "down", srv: h.slice(5) };
+  else if (/^flow-\d+$/.test(h)) st = { kind: "flow", i: +h.slice(5) };
+  else st = { kind: "home" };
+}
+function hashFor(){
+  if (view === "list") return "#list";
+  if (st.kind === "svc") return "#" + st.id;
+  if (st.kind === "down") return "#down-" + st.srv;
+  if (st.kind === "flow") return "#flow-" + st.i;
+  return location.pathname;
+}
+addEventListener("hashchange", () => { readHash(); setView(view); });
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-listq]");
+  if (a) { $("#q").value = a.dataset.listq; $("#internal").checked = true; return; }
+  if (view !== "map") return;
+  const b = e.target.closest("#mapView button"); if (!b) return;
+  const d = b.dataset;
+  if (d.s) st = (st.kind === "svc" && st.id === d.s) ? { kind: "home" } : { kind: "svc", id: d.s };
+  else if (d.down) st = (st.kind === "down" && st.srv === d.down) ? { kind: "home" } : { kind: "down", srv: d.down };
+  else if (d.flow) st = { kind: "flow", i: +d.flow };
+  else if (d.way) st = (st.kind === "way" && st.w === d.way) ? { kind: "home" } : { kind: "way", w: d.way };
+  else if ("home" in d) st = { kind: "home" };
+  else return;
+  history.replaceState(null, "", hashFor());
+  apply();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && view === "map"){ st = { kind: "home" }; $("#mq").value = ""; history.replaceState(null, "", location.pathname); apply(); }
+});
+$("#mq").addEventListener("input", apply);
+$("#mq").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const q = e.target.value.trim().toLowerCase(), hit = q && onMap().find(s => s.title.toLowerCase().includes(q) || s.name.includes(q));
+  if (hit){ st = { kind: "svc", id: hit.id }; e.target.value = ""; history.replaceState(null, "", hashFor()); apply(); }
+});
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => view === "map" && apply(), 80); });
+
+load().then(() => setView(view));
 setInterval(load, 60_000);
 </script>
 </body>

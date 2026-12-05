@@ -2,12 +2,15 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 import { fetchBeszelState } from "./sources/beszel.js";
 import { readTunnelRoutes, readTunnelId } from "./sources/tunnel.js";
 import { fetchAccessApps } from "./sources/access.js";
 import { readCatalogHints } from "./sources/catalogs.js";
 import { readGlossary, readHosts } from "./sources/glossary.js";
+import { buildReachIndex } from "./sources/reach.js";
+import { readMap, MapFile } from "./sources/mapdata.js";
 import { buildCatalog, ServiceRecord } from "./join.js";
 import { listKeys, createKey, revokeKey, validate } from "./keys.js";
 
@@ -17,15 +20,23 @@ const PORT = parseInt(process.env.PORT || "3000", 10);
 const PUBLIC_DIR = process.env.PUBLIC_DIR || "./public";
 const CACHE_TTL_MS = parseInt(process.env.CACHE_TTL_MS || "60000", 10);
 // Email(s) trusted to manage keys via the dashboard. Comma-separated.
+// Requests with the proxy secret header also count (see ADMIN_PROXY_SECRET).
 // Cloudflare Access stamps the header `Cf-Access-Authenticated-User-Email`
 // on every authenticated request — we trust it because cloudflared is the
 // only path into this container.
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "hello@jacobstokes.com")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+// Shared secret a reverse proxy in front of this service sets on every request
+// it forwards (e.g. Caddy `header_up X-Catalog-Admin {env.CATALOG_ADMIN_SECRET}`).
+// Requests carrying it count as the admin browser. Unset = feature off.
+const ADMIN_PROXY_SECRET = process.env.CATALOG_ADMIN_SECRET || "";
+
 interface CatalogCache {
   services: ServiceRecord[];
   infra: ReturnType<typeof buildCatalog>["infra"];
+  map: MapFile;
+  problems: string[];
   builtAt: number;
   error?: string;
 }
@@ -45,14 +56,21 @@ async function rebuild(): Promise<CatalogCache> {
       }),
     ]);
     const tunnel = readTunnelRoutes();
-    const hints = readCatalogHints();
-    const { services, infra } = buildCatalog(hints, beszel, tunnel, accessApps);
-    cache = { services, infra, builtAt: Date.now() };
+    const map = readMap();
+    const scanned = readCatalogHints();
+    const names = new Set(scanned.map((h) => h.service));
+    const hints = [...scanned, ...map.extras.filter((e) => !names.has(e.service))];
+    const { services, infra, problems } = buildCatalog(
+      hints, beszel, tunnel, accessApps, buildReachIndex(tunnel), map,
+    );
+    cache = { services, infra, map, problems, builtAt: Date.now() };
     return cache;
   } catch (e: any) {
     return (cache = {
       services: cache?.services ?? [],
       infra: cache?.infra ?? { cloudflared_routes: [], hosts: [], access_apps: [] },
+      map: cache?.map ?? { auto: {}, services: {}, extras: [], links: [], flows: [] },
+      problems: cache?.problems ?? [],
       builtAt: Date.now(),
       error: e.message,
     });
@@ -75,7 +93,16 @@ function browserEmail(c: any): string | undefined {
   return email || undefined;
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a), bb = Buffer.from(b);
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+}
+
 function isAdminBrowser(c: any): boolean {
+  if (ADMIN_PROXY_SECRET) {
+    const presented = c.req.header("x-catalog-admin") || "";
+    if (presented && timingSafeEqual(presented, ADMIN_PROXY_SECRET)) return true;
+  }
   const e = browserEmail(c);
   return !!e && ADMIN_EMAILS.includes(e);
 }
@@ -151,6 +178,38 @@ app.get("/api/infrastructure", async (c) => {
     cloudflare_zone_id: hostsHints[h.name]?.cloudflare_zone_id,
   }));
   return c.json({ builtAt: new Date(builtAt).toISOString(), ...infra, hosts });
+});
+
+// Map view: servers, the ways in, flows, and anything in map.yml that did
+// not match a service. Per-service links are on each service record
+// (needs / used_by), so this stays small.
+app.get("/api/map", async (c) => {
+  const { services, infra, map, problems, builtAt } = await rebuild();
+  const hostsHints = readHosts().hosts ?? {};
+  const live = new Map(infra.hosts.map((h) => [h.name, h]));
+  const order = [...Object.keys(hostsHints), ...infra.hosts.map((h) => h.name)];
+  const servers = [...new Set(order)].map((name) => ({
+    name,
+    summary: hostsHints[name]?.summary,
+    description: hostsHints[name]?.description,
+    status: live.get(name)?.status ?? "unknown",
+    uptimeSeconds: live.get(name)?.uptimeSeconds,
+  }));
+  const flowIds = map.flows.flatMap((f) => f.steps.flatMap((s) => s.ids));
+  const known = new Set(services.map((s) => s.name));
+  const unknownFlowIds = [...new Set(flowIds.filter((id) => !known.has(id)))];
+  return c.json({
+    builtAt: new Date(builtAt).toISOString(),
+    servers,
+    flows: map.flows,
+    // group headings in the order map.yml first uses them
+    groups: [...new Set([
+      ...Object.values(map.services).map((f) => f.group),
+      ...map.extras.map((e) => e.group),
+    ].filter((g): g is string => !!g))],
+    hidden: Object.entries(map.services).filter(([, f]) => f.hide).map(([n]) => n),
+    problems: [...problems, ...unknownFlowIds.map((id) => `unknown service in flow: ${id}`)],
+  });
 });
 
 // Glossary: the "where does X live" routing map. Agents should hit this

@@ -69,6 +69,16 @@ export interface ServiceCatalogFile {
   // Override with a string for non-standard names (e.g. "obsidian-landing" → icon: obsidian).
   // Set to false to suppress (no icon_url in record).
   icon?: string | false;
+  // Map view facts. All optional; map.yml can set the same ones centrally.
+  title?: string;                // display name, e.g. "Actual Budget"
+  group?: string;                // heading the Map view files it under
+  summary?: string;              // one plain line for the Map view
+  reach?: "tailnet" | "tunnel" | "internal"; // override the derived reach
+  // What this service needs to work: names of other services, or
+  // { service, why }. Shows as lines on the Map and drives "what breaks".
+  needs?: Array<string | { service: string; why?: string }>;
+  // set for entries that come from map.yml extras rather than a compose dir
+  _extra?: boolean;
   // populated post-read by the scanner — absolute compose-dir path
   _absDir?: string;
 }
