@@ -70,8 +70,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .tile.down{background:var(--down-bg);border-left-color:var(--down)}
 .tile.hit{background:var(--hit-bg);border-left-color:var(--hit)}
 .tile .no{position:absolute;top:-8px;right:-8px;background:var(--priv);color:var(--card);border-radius:50%;width:19px;height:19px;font-size:11px;line-height:19px;text-align:center;font-weight:700}
-.tile .bad{width:7px;height:7px;border-radius:50%;background:var(--err)}
-.tile .bad.partial{background:var(--warn)}
+.bad{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.bad.partial{background:var(--warn)}
 .r-tailnet{--c:var(--priv);--cb:var(--priv-bg)}
 .r-tunnel{--c:var(--pub);--cb:var(--pub-bg)}
 .r-internal{--c:var(--int);--cb:var(--int-bg)}
@@ -275,7 +275,7 @@ function tile(s){
 }
 
 function apply(){
-  const tiles = [...document.querySelectorAll(".tile")];
+  const tiles = [...document.querySelectorAll("#servers .tile[data-s]")];
   tiles.forEach(t => { t.classList.remove("sel","dim","down","hit"); t.querySelector(".no")?.remove(); });
   document.querySelectorAll(".srv").forEach(c => c.classList.toggle("isdown", st.kind === "down" && c.dataset.srvCard === st.srv));
   document.querySelectorAll(".way").forEach(w => w.classList.toggle("on", st.kind === "way" && w.dataset.way === st.w));
@@ -308,11 +308,21 @@ function apply(){
   }
   tiles.forEach(t => {
     const s = by[t.dataset.s];
+    if (!s) return;
     const miss = q && !searchText(s).includes(q);
     if ((keep && !keep.has(s.id)) || miss) t.classList.add("dim");
   });
   drawWires(wires);
-  $("#side").innerHTML = side();
+  // keep open sections and the scroll position when the same panel is redrawn
+  // (the data refresh every minute redraws it)
+  const aside = $("#side"), key = JSON.stringify(st);
+  const same = aside.dataset.key === key;
+  const open = same ? [...aside.querySelectorAll("details[open] summary")].map(x => x.textContent) : [];
+  const top = same ? aside.scrollTop : 0;
+  aside.innerHTML = side();
+  aside.dataset.key = key;
+  aside.querySelectorAll("details summary").forEach(x => { if (open.includes(x.textContent)) x.parentElement.open = true; });
+  aside.scrollTop = top;
 }
 // services on other servers that need something on this one
 function hitBy(own){
@@ -325,7 +335,16 @@ function hitBy(own){
 }
 const searchText = s => [s.name, s.title, s.summary, s.description, ...s.hostnames, ...s.tags, ...s.containers].join(" ").toLowerCase();
 
+// Lines are drawn from tile positions, which move when icons load, fonts
+// settle or the window changes size: keep the last set and redraw it then.
+let lastWires = [], redrawQueued = false;
+function redrawWires(){
+  if (redrawQueued) return;
+  redrawQueued = true;
+  requestAnimationFrame(() => { redrawQueued = false; if (view === "map") drawWires(lastWires); });
+}
 function drawWires(ws){
+  lastWires = ws;
   const box = $("#stage").getBoundingClientRect();
   const c = id => { const el = document.querySelector(`.tile[data-s="${CSS.escape(id)}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left + r.width/2 - box.left, r.top + r.height/2 - box.top]; };
   $("#wires").innerHTML = ws.map(([a,b,cls]) => {
@@ -434,7 +453,7 @@ function side(){
   return `<h2>${S.length} services on ${servers().length} servers</h2>
     <p class="mut">Click a service to see everything catalog knows about it, what it needs and what needs it. Click a coloured card to see everything reached that way.</p>
     <div class="legend">${Object.entries(WAYS).map(([k,[n]]) => `<div class="r-${k}"><span class="sw"></span>${n}</div>`).join("")}
-      <div><span class="tile" style="padding:0;border:0;background:none"><span class="bad"></span></span>Stopped or partly running</div></div>
+      <div><span class="bad"></span>Stopped or partly running</div></div>
     ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
     <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
     <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
@@ -577,7 +596,11 @@ $("#mq").addEventListener("keydown", e => {
   const q = e.target.value.trim().toLowerCase(), hit = q && onMap().find(s => s.title.toLowerCase().includes(q) || s.name.includes(q));
   if (hit){ st = { kind: "svc", id: hit.id }; e.target.value = ""; history.replaceState(null, "", hashFor()); apply(); }
 });
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => view === "map" && apply(), 80); });
+addEventListener("resize", redrawWires);
+new ResizeObserver(redrawWires).observe($("#stage"));
+// icon load/error does not bubble; listen in the capture phase
+["load", "error"].forEach(t => $("#servers").addEventListener(t, e => { if (e.target.tagName === "IMG") redrawWires(); }, true));
+document.fonts?.ready.then(redrawWires);
 
 load().then(() => setView(view));
 setInterval(load, 60_000);
