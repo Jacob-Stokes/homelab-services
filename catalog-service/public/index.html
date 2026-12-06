@@ -43,42 +43,42 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #wires .use{stroke:var(--mut);stroke-dasharray:4 4}
 #wires .flow{stroke:var(--priv);stroke-width:2.4;opacity:.9}
 #wires .dep{stroke:var(--down);stroke-dasharray:3 3}
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.way{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-top:4px solid var(--c)}
-.way b{display:block;color:var(--c)}
-.way span{color:var(--mut);font-size:12.5px}
-.way.on{background:var(--cb)}
-.servers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.srv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ways{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;align-items:center}
+.way{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border-radius:6px;color:var(--ink)}
+.way .sw{flex:none}
+.way:hover{background:var(--soft)}
+.way.on{background:var(--cb);color:var(--c)}
+.servers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.srv{border-top:1px solid var(--line);padding:12px 0 18px}
 .srv.big{grid-column:1/-1}
-.srv.isdown{border-color:var(--down);box-shadow:0 0 0 1px var(--down)}
+.srv.isdown .srvtop h2{color:var(--down)}
 .srvtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .srvtop h2{font-size:16px;margin:0}
 .srvtop .mut{flex:1;min-width:160px}
 .downbtn{font-size:12.5px;color:var(--down);border:1px solid var(--line);border-radius:7px;padding:3px 9px;white-space:nowrap}
 .downbtn:hover{border-color:var(--down)}
-.srvstat{font-size:12px}
+.srvstat{font-size:12.5px}
 .groups{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px}
-.grp h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:8px 0 5px;font-weight:600}
+.grp h3{font-size:12.5px;color:var(--mut);margin:8px 0 5px;font-weight:600}
 .tiles{display:flex;flex-wrap:wrap;gap:6px}
-.tile{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;background:var(--cb);border:1px solid transparent;border-left:4px solid var(--c);border-radius:7px;padding:4px 9px;transition:opacity .15s}
+.tile{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;background:var(--cb);border:1px solid transparent;border-radius:6px;padding:4px 9px;transition:opacity .15s}
 .tile img{width:15px;height:15px;object-fit:contain}
 .tile small{color:var(--mut);font-size:11.5px}
 .tile:hover{border-color:var(--c)}
 .tile.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .tile.dim{opacity:.22}
-.tile.down{background:var(--down-bg);border-left-color:var(--down)}
-.tile.hit{background:var(--hit-bg);border-left-color:var(--hit)}
+.tile.down{background:var(--down-bg);color:var(--down)}
+.tile.hit{background:var(--hit-bg);color:var(--hit)}
 .tile .no{position:absolute;top:-8px;right:-8px;background:var(--priv);color:var(--card);border-radius:50%;width:19px;height:19px;font-size:11px;line-height:19px;text-align:center;font-weight:700}
 .bad{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--err)}
 .bad.partial{background:var(--warn)}
 .r-tailnet{--c:var(--priv);--cb:var(--priv-bg)}
 .r-tunnel{--c:var(--pub);--cb:var(--pub-bg)}
 .r-internal{--c:var(--int);--cb:var(--int-bg)}
-aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;align-self:start;position:sticky;top:64px;max-height:calc(100vh - 82px);overflow:auto}
+aside{border-left:1px solid var(--line);padding:4px 0 16px 18px;align-self:start;position:sticky;top:64px;max-height:calc(100vh - 82px);overflow:auto}
 aside h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 aside h2 img{width:22px;height:22px;object-fit:contain}
-aside h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px;font-weight:600}
+aside h3{font-size:13px;margin:18px 0 6px;font-weight:600}
 aside p{margin:6px 0}
 .mut{color:var(--mut)}
 .kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;margin:10px 0}
@@ -90,11 +90,9 @@ aside p{margin:6px 0}
 ol.steps{padding-left:0;list-style:none;margin:8px 0;counter-reset:s}
 ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;margin:0 0 10px}
 ol.steps li::before{content:counter(s);background:var(--priv);color:var(--card);border-radius:50%;width:21px;height:21px;font-size:12px;line-height:21px;text-align:center;font-weight:700}
-.flows button{display:block;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
-.flows button:hover{border-color:var(--priv)}
-.legend{display:grid;gap:6px;margin:8px 0}
-.legend div{display:flex;gap:8px;align-items:center}
-.sw{width:14px;height:14px;border-radius:3px;background:var(--cb);border-left:4px solid var(--c)}
+.flows button{display:block;width:100%;padding:5px 8px;border-radius:7px}
+.flows button:hover{background:var(--soft)}
+.sw{width:12px;height:12px;border-radius:3px;background:var(--cb);border:1px solid var(--c)}
 .pill{display:inline-block;border-radius:6px;padding:1px 7px;background:var(--cb,var(--soft));color:var(--c,var(--mut));font-size:12px}
 .back{font-size:13px;color:var(--mut);margin-bottom:10px}
 .back:hover{color:var(--ink)}
@@ -112,32 +110,29 @@ pre{background:var(--soft);border-radius:6px;padding:8px;overflow-x:auto;margin:
 .controls input[type=search]{flex:1;min-width:220px}
 label{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--priv)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card:hover{border-color:var(--priv)}
-.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
-.card h3{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
-.card h3 img{width:18px;height:18px;object-fit:contain}
-.card .category{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.card .desc{color:var(--mut);font-size:13px;margin:6px 0 10px}
-.urls a{display:block;font-family:var(--mono);font-size:12px;margin-bottom:2px;text-decoration:none}
-.urls a:hover{text-decoration:underline}
-.meta-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--mut);font-family:var(--mono)}
-.meta-row .tag-pill{background:var(--soft);padding:2px 8px;border-radius:10px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1.3fr);gap:4px 20px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.row h3{margin:0;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.row h3 img{width:18px;height:18px;object-fit:contain}
+.row .desc{color:var(--mut);font-size:13px;margin-top:2px}
+.row .where{font-size:13px}
+.row .where .mut{display:block}
+.row .addr a{display:block;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
+.row .addr a:hover{text-decoration:underline}
+.row .more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:12.5px;color:var(--mut)}
+.row .more details{flex-basis:100%}
+.row .more summary{cursor:pointer}
 .st-running{color:var(--ok)}.st-partial{color:var(--warn)}.st-stopped{color:var(--err)}.st-unknown{color:var(--faint)}
-.tags{margin-top:6px}
-.tag{display:inline-block;background:var(--soft);color:var(--mut);padding:1px 7px;border-radius:10px;font-size:11px;margin:2px 4px 0 0}
-.card details{margin-top:10px;font-size:12px;color:var(--mut)}
-.card summary{cursor:pointer;color:var(--faint)}
-.onmap{font-size:12px;margin-top:10px;display:inline-block}
+.state{font-size:12.5px;font-weight:600}
+.tag{color:var(--mut)}
 .empty{color:var(--faint);padding:40px;text-align:center}
-footer{padding:16px 20px;color:var(--faint);font-size:12px;font-family:var(--mono);max-width:1500px;margin:auto}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+footer{padding:16px 0;color:var(--faint);font-size:12.5px}
+.panel{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:16px}
 .panel h2{margin:0 0 12px;font-size:14px}
-.panel .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.panel .row:last-child{border-bottom:none}
-.panel .row .name{flex:1;font-weight:500}
-.panel .row .rmeta{color:var(--faint);font-size:12px;font-family:var(--mono)}
+.krow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.krow:last-child{border-bottom:none}
+.krow .name{flex:1;font-weight:500}
+.krow .rmeta{color:var(--faint);font-size:12px;font-family:var(--mono)}
 .btn{background:var(--priv);color:var(--card);border-radius:6px;padding:6px 12px;font-size:12.5px}
 .btn.danger{background:transparent;border:1px solid var(--err);color:var(--err)}
 .new-key{background:var(--priv-bg);border:1px solid var(--priv);padding:12px 14px;border-radius:8px;margin-bottom:12px}
@@ -147,7 +142,9 @@ footer{padding:16px 20px;color:var(--faint);font-size:12px;font-family:var(--mon
 @media (max-width:980px){
   #mapView{grid-template-columns:1fr}
   aside{position:static;max-height:none;order:-1}
-  .servers,.ways{grid-template-columns:1fr}
+  .servers{grid-template-columns:1fr}
+  aside{border-left:0;padding-left:0}
+  .row{grid-template-columns:1fr}
   #mq{margin-left:0;width:100%}
 }
 </style>
@@ -192,7 +189,7 @@ footer{padding:16px 20px;color:var(--faint);font-size:12px;font-family:var(--mon
     </div>
     <div id="keysList"></div>
   </div>
-  <div id="grid" class="grid"></div>
+  <div id="grid" class="rows"></div>
   <div id="empty" class="empty hidden">No services match</div>
   <footer id="footer"></footer>
 </main>
@@ -201,11 +198,11 @@ footer{padding:16px 20px;color:var(--faint);font-size:12px;font-family:var(--mon
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = {
-  tailnet:  ["Private", "Only your devices on Tailscale. Private DNS answers the name and Caddy adds HTTPS. Not on the public internet."],
-  tunnel:   ["Public", "Reachable from the internet, mostly through a Cloudflare Tunnel. Most still ask for a login."],
-  internal: ["Internal only", "No address of its own. Other services reach it on the same server."],
+  tailnet:  ["Private", "Only your devices on Tailscale can reach these."],
+  tunnel:   ["Public", "Reachable from the internet. Most ask for a login."],
+  internal: ["Internal only", "No address of their own. Other services on the same server use them."],
 };
-const SOURCE = { host: "", notes: " (from notes)", catalog: " (from its catalog.yml)", auto: " (worked out)" };
+const SOURCE = { host: "", notes: " (map.yml)", catalog: " (catalog.yml)", auto: " (rule in map.yml)" };
 
 let data = { services: [], map: { servers: [], flows: [], hidden: [], problems: [] }, builtAt: null };
 let by = {};
@@ -224,7 +221,7 @@ async function load(){
     const [svc, map] = await Promise.all([getJSON("/api/services?internal=true"), getJSON("/api/map")]);
     data = { services: svc.services, map, builtAt: svc.builtAt };
     by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
-    $("#meta").textContent = `${svc.count} services, built ${new Date(svc.builtAt).toLocaleTimeString()}`;
+    $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
     $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
     populateFilters();
     if (!loaded) { readHash(); loaded = true; }
@@ -253,16 +250,17 @@ const servers = () => {
 function drawStatic(){
   const S = onMap();
   $("#ways").innerHTML = Object.entries(WAYS).map(([k,[n,d]]) =>
-    `<button class="way r-${k}" data-way="${k}"><b>${n} <span class="mut">(${S.filter(s => s.reach === k).length})</span></b><span>${d}</span></button>`).join("");
+    `<button class="way r-${k}" data-way="${k}" title="${esc(d)}"><span class="sw"></span>${n} <span class="mut">${S.filter(s => s.reach === k).length}</span></button>`).join("") +
+    `<span class="way"><span class="bad"></span>Not running</span>`;
   $("#servers").innerHTML = servers().map(sv => {
     const mine = S.filter(s => s.host === sv.name);
     const order = data.map.groups || [];
     const rank = g => { const i = order.indexOf(g); return i < 0 ? 999 : i; };
     const groups = [...new Set(mine.map(s => s.group))].sort((a, b) => rank(a) - rank(b));
     const up = sv.status === "up";
-    const stat = sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat ${up ? "st-running" : "st-stopped"}">${up ? "up" : esc(sv.status)}</span>`;
+    const stat = up ? "" : sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat state st-stopped">${esc(sv.status)}</span>`;
     return `<div class="srv ${mine.length > 12 ? "big" : ""}" data-srv-card="${esc(sv.name)}">
-      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span><button class="downbtn" data-down="${esc(sv.name)}">What breaks if it goes down</button></div>
+      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span><button class="downbtn" data-down="${esc(sv.name)}">If it goes down</button></div>
       <div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
     </div>`;
   }).join("");
@@ -365,7 +363,7 @@ function containersBlock(s){
   if (!s.containerDetails?.length) return "";
   return `<details><summary>Containers (${s.containerDetails.filter(c => c.running).length}/${s.containerDetails.length} running)</summary>` +
     s.containerDetails.map(c => {
-      const l = [`<div style="font-weight:600" class="${c.running ? "st-running" : "st-stopped"}">${c.running ? "running" : "not running"}: ${esc(c.name)}</div>`];
+      const l = [`<div style="font-weight:600">${esc(c.name)}${c.running ? "" : ` <span class="st-stopped">not running</span>`}</div>`];
       if (c.image) l.push(`<div class="mut">${esc(c.image)}</div>`);
       if (c.ports?.length) l.push(`<div>ports: ${c.ports.map(p => `<code>${esc(p)}</code>`).join(" ")}</div>`);
       if (c.volumes?.length) l.push(`<div>volumes: ${c.volumes.length}</div>`);
@@ -411,7 +409,7 @@ function side(){
     return `${back}<h2>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.title)}</h2>
       <p>${esc(s.summary || "")}</p>${desc}
       <dl class="kv">
-        <dt>Status</dt><dd class="st-${s.status}">${esc(s.status)}${s.missingContainers?.length ? ` <span class="mut">(missing: ${esc(s.missingContainers.join(", "))})</span>` : ""}</dd>
+        <dt>Status</dt><dd class="${s.status === "running" ? "" : "state st-" + s.status}">${esc(s.status)}${s.missingContainers?.length ? ` <span class="mut">(missing: ${esc(s.missingContainers.join(", "))})</span>` : ""}</dd>
         <dt>Server</dt><dd>${esc(s.host)}</dd>
         <dt>Reached</dt><dd>${reachPill(s.reach)}</dd>
         <dt>Addresses</dt><dd>${addrList(s)}</dd>
@@ -435,12 +433,12 @@ function side(){
       <h3>Stops: ${own.length} <span class="mut">· red</span></h3><p>${own.map(s => `<span class="chip">${esc(s.title)}</span>`).join("")}</p>
       <h3>On other servers, loses something: ${hits.size} <span class="mut">· amber</span></h3>
       <div class="list">${[...hits].map(([id, es]) => sbtn(id, es.map(e => (e.why || "needs") + ": " + by[e.service].title).join("; "))).join("") || '<p class="mut">Nothing on the other servers depends on it.</p>'}</div>
-      <p class="mut">An amber service can keep working for a while if it already has what it needs: a secret token lasts 30 days. Only the links in catalog are counted.</p>`;
+      <p class="mut">An amber service can keep working for a while on what it already has: a secrets token lasts 30 days.</p>`;
   }
   if (st.kind === "flow" && data.map.flows[st.i]){
     const f = data.map.flows[st.i];
     return `${back}<h2>${esc(f.title)}</h2><ol class="steps">${f.steps.map(s => `<li><div>${esc(s.text)}${s.ids.length ? `<div>${s.ids.filter(id => by[id]).map(id => `<span class="chip">${esc(by[id].title)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}</ol>
-      <p class="mut">The numbers on the map match these steps.</p>`;
+`;
   }
   if (st.kind === "way"){
     const [n, d] = WAYS[st.w], list = onMap().filter(s => s.reach === st.w);
@@ -451,9 +449,6 @@ function side(){
   const down = S.filter(s => s.status === "stopped" || s.status === "partial");
   const probs = data.map.problems || [];
   return `<h2>${S.length} services on ${servers().length} servers</h2>
-    <p class="mut">Click a service to see everything catalog knows about it, what it needs and what needs it. Click a coloured card to see everything reached that way.</p>
-    <div class="legend">${Object.entries(WAYS).map(([k,[n]]) => `<div class="r-${k}"><span class="sw"></span>${n}</div>`).join("")}
-      <div><span class="bad"></span>Stopped or partly running</div></div>
     ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
     <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
     <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
@@ -472,24 +467,22 @@ function populateFilters(){
   keep("#category", [...new Set(data.services.map(s => s.category).filter(Boolean))].sort(), "All categories");
 }
 function card(s){
-  const urls = s.hostnames.map(h => `<a href="https://${esc(h)}" target="_blank" rel="noopener">https://${esc(h)}</a>`).join("");
-  const ports = s.ports.length ? s.ports.map(p => `:${p}`).join(" ") : "no tunnel port";
-  return `<div class="card">
-    <div class="top"><h3>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.name)}</h3><span class="st-${s.status}">${esc(s.status)}</span></div>
-    ${s.category ? `<div class="category">${esc(s.category)}</div>` : ""}
-    ${s.description ? `<div class="desc">${esc(s.description)}</div>` : ""}
-    <div class="urls">${urls || '<span class="mut">No address</span>'}</div>
-    <div class="meta-row">
-      <span class="tag-pill">${esc(s.host)}</span>
-      ${reachPill(s.reach)}
-      <span class="tag-pill">${ports}</span>
-      ${s.internal ? '<span class="tag-pill">internal</span>' : ""}
-      ${(s.networks || []).map(n => `<span class="tag-pill">${esc(n)}</span>`).join("")}
-    </div>
-    ${s.tags.length ? `<div class="tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-    ${containersBlock(s)}${accessBlock(s)}${secretsBlock(s)}
-    ${s.docs_url ? `<div style="margin-top:8px"><a href="${esc(s.docs_url)}" target="_blank" rel="noopener" style="font-size:12px">Docs</a></div>` : ""}
-    ${data.map.hidden.includes(s.id) ? "" : `<a class="onmap" href="#${esc(s.id)}">Show on the map</a>`}
+  const addr = s.hostnames.map(h => `<a href="https://${esc(h)}" target="_blank" rel="noopener">${esc(h)}</a>`).join("");
+  const state = s.status === "running" ? "" : `<span class="state st-${s.status}">${esc(s.status)}</span>`;
+  const more = [
+    state,
+    s.ports.length ? `tunnel ${s.ports.map(p => ":" + p).join(" ")}` : "",
+    s.tags.length ? `<span class="tag">${s.tags.map(esc).join(", ")}</span>` : "",
+    s.docs_url ? `<a href="${esc(s.docs_url)}" target="_blank" rel="noopener">Docs</a>` : "",
+    data.map.hidden.includes(s.id) ? "" : `<a href="#${esc(s.id)}">Show on the map</a>`,
+  ].filter(Boolean).join("");
+  const notes = s.summary && s.description && s.description !== s.summary ? `<details><summary>Notes</summary><p>${esc(s.description)}</p></details>` : "";
+  const det = notes + containersBlock(s) + accessBlock(s) + secretsBlock(s);
+  return `<div class="row">
+    <div><h3>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.title || s.name)}</h3>${s.summary || s.description ? `<div class="desc">${esc(s.summary || s.description)}</div>` : ""}</div>
+    <div class="where">${esc(s.host)}${s.category ? `<span class="mut">${esc(s.category)}${s.internal ? ", internal" : ""}</span>` : ""}</div>
+    <div class="addr">${addr}${WAYS[s.reach] ? reachPill(s.reach) : ""}</div>
+    <div class="more">${more}${det}</div>
   </div>`;
 }
 function renderList(){
@@ -516,7 +509,7 @@ async function loadKeys(){
   if (!r.ok) { list.innerHTML = `<div class="mut">Could not load keys (${r.status}).</div>`; return; }
   const { keys } = await r.json();
   if (!keys.length) { list.innerHTML = '<div class="mut">No keys yet</div>'; return; }
-  list.innerHTML = keys.map(k => `<div class="row">
+  list.innerHTML = keys.map(k => `<div class="krow">
       <span class="name">${esc(k.name)}</span>
       <span class="rmeta">${esc(k.id)} · created ${new Date(k.createdAt).toLocaleString()}${k.lastUsed ? " · last used " + new Date(k.lastUsed).toLocaleString() : " · never used"}</span>
       <button class="btn danger" data-revoke="${esc(k.id)}">Revoke</button>
