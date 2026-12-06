@@ -31,6 +31,10 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "hello@jacobstokes.com")
 // it forwards (e.g. Caddy `header_up X-Catalog-Admin {env.CATALOG_ADMIN_SECRET}`).
 // Requests carrying it count as the admin browser. Unset = feature off.
 const ADMIN_PROXY_SECRET = process.env.CATALOG_ADMIN_SECRET || "";
+// Trust Cloudflare Access's email header. Only safe when cloudflared is the
+// only way in: any other caller that can reach this port could forge it.
+// Default on, for compatibility; set TRUST_CF_ACCESS=false behind a proxy.
+const TRUST_CF_ACCESS = (process.env.TRUST_CF_ACCESS ?? "true").toLowerCase() !== "false";
 
 interface CatalogCache {
   services: ServiceRecord[];
@@ -103,6 +107,7 @@ function isAdminBrowser(c: any): boolean {
     const presented = c.req.header("x-catalog-admin") || "";
     if (presented && timingSafeEqual(presented, ADMIN_PROXY_SECRET)) return true;
   }
+  if (!TRUST_CF_ACCESS) return false;
   const e = browserEmail(c);
   return !!e && ADMIN_EMAILS.includes(e);
 }
