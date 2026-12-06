@@ -11,6 +11,7 @@ import { readCatalogHints } from "./sources/catalogs.js";
 import { readGlossary, readHosts } from "./sources/glossary.js";
 import { buildReachIndex } from "./sources/reach.js";
 import { readMap, MapFile } from "./sources/mapdata.js";
+import { readJobs } from "./sources/jobs.js";
 import { buildCatalog, ServiceRecord } from "./join.js";
 import { listKeys, createKey, revokeKey, validate } from "./keys.js";
 
@@ -73,7 +74,7 @@ async function rebuild(): Promise<CatalogCache> {
     return (cache = {
       services: cache?.services ?? [],
       infra: cache?.infra ?? { cloudflared_routes: [], hosts: [], access_apps: [] },
-      map: cache?.map ?? { auto: {}, services: {}, extras: [], links: [], flows: [] },
+      map: cache?.map ?? { auto: {}, services: {}, extras: [], links: [], flows: [], jobs: {} },
       problems: cache?.problems ?? [],
       builtAt: Date.now(),
       error: e.message,
@@ -215,6 +216,17 @@ app.get("/api/map", async (c) => {
     hidden: Object.entries(map.services).filter(([, f]) => f.hide).map(([n]) => n),
     problems: [...problems, ...unknownFlowIds.map((id) => `unknown service in flow: ${id}`)],
   });
+});
+
+// Jobs: what runs on each host outside the compose services (cron, systemd
+// timers and services, Windmill schedules, backup plans). ?service=<name>
+// keeps the ones that belong to that service.
+app.get("/api/jobs", async (c) => {
+  const { services, map } = await rebuild();
+  const r = readJobs(map.jobs, new Set(services.map((s) => s.name)));
+  const svc = c.req.query("service");
+  const jobs = svc ? r.jobs.filter((j) => j.services.includes(svc)) : r.jobs;
+  return c.json({ count: jobs.length, hosts: r.hosts, problems: r.problems, jobs });
 });
 
 // Glossary: the "where does X live" routing map. Agents should hit this

@@ -11,12 +11,14 @@
 //               not checked on the host.
 //   auto:       rules for links nobody has to write down (see MapAuto)
 //   flows:      [{ title, steps: [{ text, ids: [names] }] }]
+//   jobs:       <job id>: { title, summary, services: [names], hide } (see jobs.ts)
 //
 // Optional; with no file the Map view still draws, grouped by category.
 import fs from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
 import { ServiceCatalogFile } from "./catalogs.js";
+import type { JobFacts } from "./jobs.js";
 
 const ROOT = (process.env.SERVICES_ROOT || "/services").split(":")[0];
 const MAP_PATH = process.env.MAP_PATH || path.join(ROOT, "catalog", "map.yml");
@@ -57,6 +59,7 @@ export interface MapFile {
   extras: ServiceCatalogFile[];
   links: MapLink[];
   flows: MapFlow[];
+  jobs: Record<string, JobFacts>;
 }
 
 export function parseLinks(lines: unknown): MapLink[] {
@@ -75,7 +78,7 @@ export function parseLinks(lines: unknown): MapLink[] {
 }
 
 export function readMap(): MapFile {
-  const empty: MapFile = { auto: {}, services: {}, extras: [], links: [], flows: [] };
+  const empty: MapFile = { auto: {}, services: {}, extras: [], links: [], flows: [], jobs: {} };
   if (!fs.existsSync(MAP_PATH)) return empty;
   try {
     const doc = YAML.parse(fs.readFileSync(MAP_PATH, "utf-8")) || {};
@@ -99,6 +102,7 @@ export function readMap(): MapFile {
       extras,
       links: parseLinks(doc.links),
       flows,
+      jobs: doc.jobs && typeof doc.jobs === "object" ? doc.jobs : {},
     };
   } catch (e) {
     console.error("map.yml parse failed:", e);

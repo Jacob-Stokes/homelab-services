@@ -90,6 +90,8 @@ aside p{margin:6px 0}
 .list button .mut{color:var(--mut)}
 .list button:hover{background:var(--soft)}
 .list small{display:block;color:var(--mut)}
+.list a.jlink{display:block;padding:5px 8px;border-radius:7px;text-decoration:none;color:var(--priv)}
+.list a.jlink:hover{background:var(--soft)}
 ol.steps{padding-left:0;list-style:none;margin:8px 0;counter-reset:s}
 ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;margin:0 0 10px}
 ol.steps li::before{content:counter(s);background:var(--priv);color:var(--card);border-radius:50%;width:21px;height:21px;font-size:12px;line-height:21px;text-align:center;font-weight:700}
@@ -142,11 +144,27 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .new-key code{display:inline-block;background:var(--card);padding:4px 8px;border-radius:4px;word-break:break-all;user-select:all;margin:6px 0}
 .new-key .warn{color:var(--warn);font-size:12px;display:block}
 .toggle-link{color:var(--priv);font-size:13px;margin-bottom:12px}
+/* ===== Jobs ===== */
+#jobsView{padding:18px 20px;max-width:1500px;margin:auto}
+.jobsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 16px 8px;margin-bottom:16px}
+.jobsec h2{font-size:15px;margin:12px 0 4px}
+.jobsec > p{margin:0 0 6px;font-size:13px}
+.jrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:4px 18px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.jrow b{font-weight:600;font-size:14px}
+.jrow .desc{color:var(--mut)}
+.jrow.off{opacity:.55}
+.jrow details{grid-column:1/-1;color:var(--mut);font-size:12.5px}
+.jrow details summary{cursor:pointer}
+.jrow details dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:3px 10px;margin:6px 0 2px}
+.jrow details dd{margin:0;overflow-wrap:anywhere}
+.jhead{color:var(--mut);font-size:12.5px;border-top:0;padding-bottom:2px}
+.svclinks a{margin-right:8px}
 @media (max-width:980px){
   #mapView{grid-template-columns:1fr}
   aside{position:static;max-height:none;order:-1}
   .servers{grid-template-columns:1fr}
-  .row{grid-template-columns:1fr}
+  .row,.jrow{grid-template-columns:1fr}
+  .jhead{display:none}
   #mq{margin-left:0;width:100%}
 }
 </style>
@@ -157,6 +175,7 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
   <nav class="tabs" aria-label="View">
     <a href="#map" id="tabMap" class="on">Map</a>
     <a href="#list" id="tabList">List</a>
+    <a href="#jobs" id="tabJobs">Jobs</a>
   </nav>
   <span class="meta" id="meta">Loading</span>
   <input id="mq" type="search" placeholder="Find a service" aria-label="Find a service on the map">
@@ -196,6 +215,15 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
   <footer id="footer"></footer>
 </main>
 
+<main id="jobsView" class="hidden">
+  <div class="controls">
+    <input type="search" id="jq" placeholder="Filter by name, command, service" aria-label="Filter jobs">
+    <select id="jhost" aria-label="Host"><option value="">All hosts</option></select>
+    <label><input type="checkbox" id="joff"> Show switched off <span id="joffn" class="mut"></span></label>
+  </div>
+  <div id="jobsBody"></div>
+</main>
+
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -207,6 +235,7 @@ const WAYS = {
 const SOURCE = { host: "", notes: " (map.yml)", catalog: " (catalog.yml)", auto: " (rule in map.yml)" };
 
 let data = { services: [], map: { servers: [], flows: [], hidden: [], problems: [] }, builtAt: null };
+let jobs = { jobs: [], hosts: [], problems: [] };
 let by = {};
 let st = { kind: "home" };
 let view = "map";
@@ -220,8 +249,12 @@ async function getJSON(url){
 }
 async function load(){
   try {
-    const [svc, map] = await Promise.all([getJSON("/api/services?internal=true"), getJSON("/api/map")]);
+    const [svc, map, jb] = await Promise.all([
+      getJSON("/api/services?internal=true"), getJSON("/api/map"),
+      getJSON("/api/jobs").catch(() => ({ jobs: [], hosts: [], problems: ["Jobs could not be loaded"] })),
+    ]);
     data = { services: svc.services, map, builtAt: svc.builtAt };
+    jobs = jb;
     by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
     $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
     $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
@@ -235,7 +268,7 @@ async function load(){
 let loaded = false;
 
 function renderAll(){
-  if (view === "map") { drawStatic(); apply(); } else renderList();
+  if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else renderList();
 }
 
 // ---------- map: model ----------
@@ -425,6 +458,7 @@ function side(){
       </dl>
       <h3>Needs (${n.length}) <span class="mut">· solid lines</span></h3><div class="list">${n.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
       <h3>Needed by (${u.length}) <span class="mut">· ${u.length <= 12 ? "dashed lines" : "highlighted"}</span></h3><div class="list">${u.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
+      ${jobsBlock(s.id)}
       <h3>Details</h3>${containersBlock(s)}${accessBlock(s)}${secretsBlock(s)}${authBlock(s)}
       <p><a class="link" href="#list" data-listq="${esc(s.name)}">Show in the list</a></p>`;
   }
@@ -452,10 +486,113 @@ function side(){
   const probs = data.map.problems || [];
   return `<h2>${S.length} services on ${servers().length} servers</h2>
     ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
+    ${failedJobs().length ? `<h3>Jobs that failed last time (${failedJobs().length})</h3><div class="list">${failedJobs().map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} <span class="mut">${esc(j.host)}</span><small>${esc(when(j))}</small></a>`).join("")}</div>` : ""}
     <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
     <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
     <h3>What breaks</h3><div class="flows">${servers().map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
     ${probs.length ? `<h3>Problems in map.yml</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
+}
+
+// ---------- jobs ----------
+const KINDS = [
+  ["sched", "Scheduled on the host", j => ["cron", "timer", "backrest"].includes(j.kind)],
+  ["windmill", "Windmill schedules", j => j.kind === "windmill"],
+  ["service", "Always running", j => j.kind === "service"],
+];
+const jobTitle = j => j.title || j.name;
+const pad = n => String(n).padStart(2, "0");
+const DOW = ["Sundays","Mondays","Tuesdays","Wednesdays","Thursdays","Fridays","Saturdays"];
+function cronText(expr){
+  let f = (expr || "").trim().split(/\s+/);
+  if (f.length === 6) f = f.slice(1);           // Windmill has seconds first
+  if (f.length !== 5) return expr || "";
+  const [mi, h, dom, mon, dow] = f;
+  const plain = v => /^\d+$/.test(v);
+  if (dom !== "*" || mon !== "*") return expr;
+  if (/^\*\/\d+$/.test(mi) && h === "*" && dow === "*") return `every ${mi.slice(2)} min`;
+  if (plain(mi) && h === "*" && dow === "*") return `hourly at :${pad(mi)}`;
+  if (plain(mi) && /^\*\/\d+$/.test(h) && dow === "*") return `every ${h.slice(2)} h`;
+  if (plain(mi) && plain(h)) {
+    const t = `${pad(h)}:${pad(mi)}`;
+    if (dow === "*") return `daily ${t}`;
+    if (plain(dow)) return `${DOW[+dow % 7]} ${t}`;
+    if (dow === "1-5" || dow === "1,2,3,4,5") return `weekdays ${t}`;
+    if (dow === "1-6" || dow === "1,2,3,4,5,6") return `Mon to Sat ${t}`;
+  }
+  return expr;
+}
+function schedText(j){
+  if (j.kind === "service") return "always on";
+  const s = j.schedule || "";
+  const mono = s.match(/OnUnitInactiveU?Sec=(\S+)/) || s.match(/OnUnitActiveU?Sec=(\S+)/);
+  if (mono) return `every ${mono[1]}`;
+  const cal = s.match(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \*-\*-\* (\d\d:\d\d)/);
+  if (cal) return `${DOW[["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(cal[1])]} ${cal[2]}`;
+  const daily = s.match(/^\*-\*-\* (\d\d:\d\d)/);
+  if (daily) return `daily ${daily[1]}`;
+  if (s === "daily" || s === "weekly" || s === "hourly") return s;
+  return cronText(s);
+}
+function ago(iso){
+  if (!iso) return "";
+  const d = (Date.now() - Date.parse(iso)) / 1000;
+  if (d < 90) return "just now";
+  if (d < 5400) return `${Math.round(d / 60)} min ago`;
+  if (d < 129600) return `${Math.round(d / 3600)} h ago`;
+  return `${Math.round(d / 86400)} days ago`;
+}
+function when(j){
+  if (j.kind === "service") return j.result === "ok" ? (j.since ? `up since ${new Date(j.since).toLocaleDateString()}` : "running") : j.state || j.result;
+  if (j.result === "off") return "switched off";
+  return j.last_run ? `last ran ${ago(j.last_run)}` : "no run recorded";
+}
+function resultText(j){
+  if (j.result === "failed") return `<span class="state st-stopped">${j.kind === "service" ? "failed" : "last run failed"}</span>`;
+  if (j.kind === "service" && j.result !== "ok") return `<span class="state st-partial">${esc(j.state || j.result)}</span>`;
+  return "";
+}
+const failedJobs = () => jobs.jobs.filter(j => j.result === "failed" || (j.kind === "service" && j.enabled && j.result !== "ok"));
+const jobSearch = j => [j.name, j.title, j.summary, j.description, j.command, j.source, j.host, ...j.services].join(" ").toLowerCase();
+function jobRow(j){
+  const svcs = j.services.filter(id => by[id]);
+  const det = [
+    ["Command", `<code>${esc(j.command)}</code>`],
+    j.user && ["Runs as", esc(j.user)],
+    j.schedule && ["Schedule", `<code>${esc(j.schedule)}</code>${j.timezone ? ` <span class="mut">${esc(j.timezone)}</span>` : ""}`],
+    j.next_run && ["Next run", new Date(j.next_run).toLocaleString()],
+    j.last_run && ["Last run", new Date(j.last_run).toLocaleString()],
+    j.log && ["Log", `<code>${esc(j.log)}</code>`],
+    j.source && ["Defined in", `<code>${esc(j.source)}</code>`],
+  ].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  return `<div class="jrow ${j.result === "off" ? "off" : ""}">
+    <div><b>${esc(jobTitle(j))}</b>${j.summary || j.description ? `<div class="desc">${esc(j.summary || j.description)}</div>` : ""}</div>
+    <div>${esc(schedText(j))}<div class="mut">${esc(j.host)}</div></div>
+    <div>${esc(when(j))} ${resultText(j)}</div>
+    <div class="svclinks">${svcs.map(id => `<a href="#${esc(id)}">${esc(by[id].title)}</a>`).join("") || '<span class="mut">no service</span>'}</div>
+    <details><summary>Details</summary><dl>${det}</dl></details>
+  </div>`;
+}
+function renderJobs(){
+  const el = $("#jhost"), cur = el.value;
+  el.innerHTML = `<option value="">All hosts</option>` + [...new Set(jobs.jobs.map(j => j.host))].sort().map(h => `<option>${esc(h)}</option>`).join("");
+  el.value = cur;
+  const q = $("#jq").value.trim().toLowerCase(), host = $("#jhost").value, showOff = $("#joff").checked;
+  const offN = jobs.jobs.filter(j => j.result === "off").length;
+  $("#joffn").textContent = offN ? `(${offN})` : "";
+  let list = jobs.jobs.filter(j => (showOff || j.result !== "off") && (!host || j.host === host) && (!q || jobSearch(j).includes(q)));
+  const probs = jobs.problems || [];
+  const head = `<div class="jrow jhead"><div>Job</div><div>When</div><div>Last run</div><div>Service</div></div>`;
+  $("#jobsBody").innerHTML = (probs.length ? `<div class="banner" style="margin:0 0 14px">${probs.map(esc).join("<br>")}</div>` : "") +
+    KINDS.map(([k, title, f]) => {
+      const rows = list.filter(f);
+      return rows.length ? `<section class="jobsec"><h2>${title} <span class="mut">${rows.length}</span></h2>${head}${rows.map(jobRow).join("")}</section>` : "";
+    }).join("") || '<div class="empty">No jobs match</div>';
+}
+["jq","jhost","joff"].forEach(id => $("#" + id).addEventListener("input", renderJobs));
+function jobsBlock(id){
+  const js = jobs.jobs.filter(j => j.services.includes(id) && j.result !== "off");
+  if (!js.length) return "";
+  return `<h3>Jobs (${js.length})</h3><div class="list">${js.map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} ${resultText(j)}<small>${esc(schedText(j))} · ${esc(when(j))}</small></a>`).join("")}</div>`;
 }
 
 // ---------- list ----------
@@ -543,15 +680,18 @@ function setView(v){
   view = v;
   $("#mapView").classList.toggle("hidden", v !== "map");
   $("#listView").classList.toggle("hidden", v !== "list");
+  $("#jobsView").classList.toggle("hidden", v !== "jobs");
+  $("#tabJobs").classList.toggle("on", v === "jobs");
   $("#mq").classList.toggle("hidden", v !== "map");
   $("#tabMap").classList.toggle("on", v === "map");
   $("#tabList").classList.toggle("on", v === "list");
   renderAll();
 }
-// links straight to a view: #map, #list, #<service>, #down-<server>, #flow-3
+// links straight to a view: #map, #list, #jobs, #<service>, #down-<server>, #flow-3
 function readHash(){
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "list") { view = "list"; return; }
+  if (h === "jobs") { view = "jobs"; return; }
   view = "map";
   if (by[h]) st = { kind: "svc", id: h };
   else if (h.startsWith("down-")) st = { kind: "down", srv: h.slice(5) };
@@ -560,6 +700,7 @@ function readHash(){
 }
 function hashFor(){
   if (view === "list") return "#list";
+  if (view === "jobs") return "#jobs";
   if (st.kind === "svc") return "#" + st.id;
   if (st.kind === "down") return "#down-" + st.srv;
   if (st.kind === "flow") return "#flow-" + st.i;
@@ -570,6 +711,8 @@ addEventListener("hashchange", () => { readHash(); setView(view); });
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-listq]");
   if (a) { $("#q").value = a.dataset.listq; $("#internal").checked = true; return; }
+  const jl = e.target.closest("a[data-jq]");
+  if (jl) { $("#jq").value = jl.dataset.jq; $("#joff").checked = true; return; }
   if (view !== "map") return;
   const b = e.target.closest("#mapView button"); if (!b) return;
   const d = b.dataset;
