@@ -278,7 +278,8 @@ const users = id => (by[id]?.used_by || []).filter(e => by[e.service]);
 const servers = () => {
   const known = data.map.servers.map(s => s.name);
   const extra = [...new Set(onMap().map(s => s.host))].filter(h => !known.includes(h)).map(name => ({ name, status: "unknown" }));
-  return [...data.map.servers, ...extra].filter(sv => onMap().some(s => s.host === sv.name));
+  // hosts.yml entries always show, even with nothing on them yet (the laptops)
+  return [...data.map.servers, ...extra].filter(sv => sv.summary || onMap().some(s => s.host === sv.name));
 };
 
 // ---------- map: drawing ----------
@@ -295,8 +296,8 @@ function drawStatic(){
     const up = sv.status === "up";
     const stat = up ? "" : sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat state st-stopped">${esc(sv.status)}</span>`;
     return `<div class="srv ${mine.length > 12 ? "big" : ""}" data-srv-card="${esc(sv.name)}">
-      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span><button class="downbtn" data-down="${esc(sv.name)}">If it goes down</button></div>
-      <div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
+      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span>${mine.length ? `<button class="downbtn" data-down="${esc(sv.name)}">If it goes down</button>` : ""}</div>
+      ${mine.length ? "" : `<p class="mut">Nothing hosted here yet.</p>`}<div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
     </div>`;
   }).join("");
 }
@@ -484,12 +485,12 @@ function side(){
   const hubs = S.map(s => [s, users(s.id).length]).filter(x => x[1] >= 5).sort((a,b) => b[1]-a[1]);
   const down = S.filter(s => s.status === "stopped" || s.status === "partial");
   const probs = data.map.problems || [];
-  return `<h2>${S.length} services on ${servers().length} servers</h2>
+  return `<h2>${S.length} services on ${servers().length} machines</h2>
     ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
     ${failedJobs().length ? `<h3>Jobs that failed last time (${failedJobs().length})</h3><div class="list">${failedJobs().map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} <span class="mut">${esc(j.host)}</span><small>${esc(when(j))}</small></a>`).join("")}</div>` : ""}
     <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
     <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
-    <h3>What breaks</h3><div class="flows">${servers().map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
+    <h3>What breaks</h3><div class="flows">${servers().filter(sv => S.some(s => s.host === sv.name)).map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
     ${probs.length ? `<h3>Problems in map.yml</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
 }
 
