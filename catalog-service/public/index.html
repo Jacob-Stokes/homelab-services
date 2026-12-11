@@ -278,22 +278,36 @@ async function getJSON(url){
   if (!r.ok) throw new Error(url + " returned " + r.status);
   return r.json();
 }
+// The last data seen is kept in this browser and drawn at once on the
+// next visit, then replaced when the fresh data arrives.
+const SAVED = "catalog-last-v1";
+function show([svc, map, jb, tl]){
+  data = { services: svc.services, map, builtAt: svc.builtAt };
+  jobs = jb;
+  tools = tl;
+  by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
+  $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
+  $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
+  populateFilters();
+  if (!loaded) { readHash(); loaded = true; }
+  renderAll();
+}
+function showSaved(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) || "null");
+    if (saved?.length === 4) { show(saved); return true; }
+  } catch { localStorage.removeItem(SAVED); }
+  return false;
+}
 async function load(){
   try {
-    const [svc, map, jb, tl] = await Promise.all([
+    const got = await Promise.all([
       getJSON("/api/services?internal=true"), getJSON("/api/map"),
       getJSON("/api/jobs").catch(() => ({ jobs: [], hosts: [], problems: ["Jobs could not be loaded"] })),
       getJSON("/api/tools").catch(e => ({ configured: true, error: "Tools could not be loaded: " + e.message, backends: [], totals: {}, problems: [] })),
     ]);
-    data = { services: svc.services, map, builtAt: svc.builtAt };
-    jobs = jb;
-    tools = tl;
-    by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
-    $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
-    $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
-    populateFilters();
-    if (!loaded) { readHash(); loaded = true; }
-    renderAll();
+    show(got);
+    try { localStorage.setItem(SAVED, JSON.stringify(got)); } catch { /* full or blocked: just no head start next time */ }
   } catch (e) {
     $("#banner").innerHTML = `<div class="banner">${esc(e.message)}</div>`;
   }
@@ -857,6 +871,7 @@ new ResizeObserver(redrawWires).observe($("#stage"));
 ["load", "error"].forEach(t => $("#servers").addEventListener(t, e => { if (e.target.tagName === "IMG") redrawWires(); }, true));
 document.fonts?.ready.then(redrawWires);
 
+if (showSaved()) setView(view);
 load().then(() => setView(view));
 setInterval(load, 60_000);
 </script>

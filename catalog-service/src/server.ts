@@ -101,9 +101,19 @@ interface CatalogCache {
   error?: string;
 }
 let cache: CatalogCache | undefined;
+let building: Promise<CatalogCache> | undefined;
 
+// Answers from the last build straight away. Once that is older than
+// CACHE_TTL_MS the next request starts a rebuild in the background (one at
+// a time) and still gets the old copy, so no page waits on Beszel and the
+// gateway (about 2 s). Only the very first request after start waits.
 async function rebuild(): Promise<CatalogCache> {
   if (cache && Date.now() - cache.builtAt < CACHE_TTL_MS) return cache;
+  building ??= buildFresh().finally(() => { building = undefined; });
+  return cache ?? building;
+}
+
+async function buildFresh(): Promise<CatalogCache> {
   try {
     let toolsError: string | undefined;
     const [beszel, accessApps, gateway] = await Promise.all([
@@ -352,4 +362,5 @@ app.get("/", (c) => {
 });
 
 console.log(`catalog listening on :${PORT}, cache TTL ${CACHE_TTL_MS}ms, admin emails: ${ADMIN_EMAILS.join(", ")}`);
+rebuild(); // warm the cache so the first visitor doesn't wait
 serve({ fetch: app.fetch, port: PORT });
