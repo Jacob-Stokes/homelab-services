@@ -12,6 +12,7 @@ import { readGlossary, readHosts } from "./sources/glossary.js";
 import { buildReachIndex } from "./sources/reach.js";
 import { readMap, MapFile } from "./sources/mapdata.js";
 import { readJobs } from "./sources/jobs.js";
+import { missingIcons } from "./sources/icons.js";
 import { fetchGatewayTools, gatewayConfigured, toolKind, toolTokens, type GatewayBackend, type GatewayInventory, type GatewayTool } from "./sources/gateway.js";
 import type { ServiceCatalogFile } from "./sources/catalogs.js";
 import { buildCatalog, ServiceRecord } from "./join.js";
@@ -145,6 +146,8 @@ async function buildFresh(): Promise<CatalogCache> {
     const tools = gateway || !cache?.tools?.backends.length
       ? buildToolsView(gateway, hints, toolsError)
       : { ...cache.tools, error: toolsError };
+    const noIcon = await missingIcons(services.flatMap((s) => (s.icon_url ? [s.icon_url] : [])));
+    for (const s of services) if (s.icon_url && noIcon.has(s.icon_url)) delete s.icon_url;
     cache = { services, infra, map, problems: [...problems, ...tools.problems], tools, builtAt: Date.now() };
     return cache;
   } catch (e: any) {
