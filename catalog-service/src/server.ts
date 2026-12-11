@@ -356,6 +356,34 @@ app.delete("/api/keys/:id", (c) => {
 
 // ── Dashboard ──────────────────────────────────────────────────────
 
+// Icons from this address instead of the public icons host: the page
+// gets them over the tailnet from the icon server next door (about 1 ms,
+// against 1.5 s through Cloudflare), and the browser keeps them a week.
+// Records keep the public URL for other readers; the page rewrites it.
+const ICONS_CHECK_URL = (process.env.ICONS_CHECK_URL || "").replace(/\/$/, "");
+const iconStore = new Map<string, { body: ArrayBuffer; type: string }>();
+app.get("/icons/:file", async (c) => {
+  const file = c.req.param("file");
+  if (!ICONS_CHECK_URL || !/^[a-z0-9][a-z0-9._-]*\.(svg|png|webp)$/i.test(file)) return c.notFound();
+  let hit = iconStore.get(file);
+  if (!hit) {
+    try {
+      const r = await fetch(`${ICONS_CHECK_URL}/${file}`, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return c.notFound();
+      hit = { body: await r.arrayBuffer(), type: r.headers.get("content-type") || "image/svg+xml" };
+      if (iconStore.size < 500) iconStore.set(file, hit);
+    } catch {
+      return c.text("icon server unavailable", 502);
+    }
+  }
+  return c.body(hit.body, 200, {
+    "Content-Type": hit.type,
+    "Cache-Control": "public, max-age=604800",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+  });
+});
+
 app.get("/", (c) => {
   const indexPath = path.join(PUBLIC_DIR, "index.html");
   if (!fs.existsSync(indexPath)) {

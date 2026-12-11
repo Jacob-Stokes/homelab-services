@@ -256,6 +256,8 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 
 <script>
 const $ = s => document.querySelector(s);
+// icons come from this page's own address (see /icons in server.ts)
+const iconSrc = u => "/icons/" + String(u).split("/").pop();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = {
   tailnet:  ["Private", "Only your devices on Tailscale can reach these."],
@@ -360,7 +362,7 @@ function tile(s){
   const n = users(s.id).length;
   const bad = s.status === "stopped" ? `<span class="bad" title="stopped"></span>` : s.status === "partial" ? `<span class="bad partial" title="partly running"></span>` : "";
   const addr = s.hostnames[0] ? " · " + s.hostnames[0] : "";
-  return `<button class="tile r-${s.reach}" data-s="${esc(s.id)}" title="${esc(WAYS[s.reach][0] + addr + " · " + s.status)}">${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${esc(s.title)}${bad}${n >= 5 ? `<small>${n} need it</small>` : ""}</button>`;
+  return `<button class="tile r-${s.reach}" data-s="${esc(s.id)}" title="${esc(WAYS[s.reach][0] + addr + " · " + s.status)}">${s.icon_url ? `<img src="${esc(iconSrc(s.icon_url))}" alt="" width="15" height="15" onerror="this.remove()">` : ""}${esc(s.title)}${bad}${n >= 5 ? `<small>${n} need it</small>` : ""}</button>`;
 }
 
 function apply(){
@@ -497,7 +499,7 @@ function side(){
     const desc = s.description && s.description !== s.summary ? `<p class="mut">${esc(s.description)}</p>` : "";
     const urls = s.urls ? [s.urls.internal && `internal: ${s.urls.internal}`, s.urls.public && `public: ${s.urls.public}`, s.urls.api_base_path && `api: ${s.urls.api_base_path}`].filter(Boolean) : [];
     const lr = linksRow(s);
-    return `${back}<h2>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.title)}</h2>
+    return `${back}<h2>${s.icon_url ? `<img src="${esc(iconSrc(s.icon_url))}" alt="" onerror="this.remove()">` : ""}${esc(s.title)}</h2>
       <p>${esc(s.summary || "")}</p>${desc}
       <dl class="kv">
         <dt>Status</dt><dd class="${s.status === "running" ? "" : "state st-" + s.status}">${esc(s.status)}${s.missingContainers?.length ? ` <span class="mut">(missing: ${esc(s.missingContainers.join(", "))})</span>` : ""}</dd>
@@ -751,7 +753,7 @@ function card(s){
   const notes = s.summary && s.description && s.description !== s.summary ? `<details><summary>Notes</summary><p>${esc(s.description)}</p></details>` : "";
   const det = notes + containersBlock(s) + accessBlock(s) + secretsBlock(s);
   return `<div class="row">
-    <div><h3>${s.icon_url ? `<img src="${esc(s.icon_url)}" alt="" onerror="this.remove()">` : ""}${esc(s.title || s.name)}</h3>${s.summary || s.description ? `<div class="desc">${esc(s.summary || s.description)}</div>` : ""}</div>
+    <div><h3>${s.icon_url ? `<img src="${esc(iconSrc(s.icon_url))}" alt="" onerror="this.remove()">` : ""}${esc(s.title || s.name)}</h3>${s.summary || s.description ? `<div class="desc">${esc(s.summary || s.description)}</div>` : ""}</div>
     <div class="where">${esc(s.host)}${s.category ? `<span class="mut">${esc(s.category)}${s.internal ? ", internal" : ""}</span>` : ""}</div>
     <div class="addr">${addr}${WAYS[s.reach] ? reachPill(s.reach) : ""}</div>
     <div class="more">${more}${det}</div>
