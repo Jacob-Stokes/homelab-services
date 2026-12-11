@@ -281,8 +281,9 @@ async function getJSON(url){
 // The last data seen is kept in this browser and drawn at once on the
 // next visit, then replaced when the fresh data arrives.
 const SAVED = "catalog-last-v1";
-// what the page shows, minus build times, to skip redraws when nothing changed
-const shownAs = got => JSON.stringify(got, (k, v) => k === "builtAt" || k === "generatedAt" ? undefined : v);
+// what the page shows, minus times it never displays, to skip redraws when nothing changed
+const UNSHOWN = new Set(["builtAt", "generatedAt", "updated_at", "uptimeSeconds"]);
+const shownAs = got => JSON.stringify(got, (k, v) => UNSHOWN.has(k) ? undefined : v);
 let lastShown = "";
 function show(got){
   const [svc, map, jb, tl] = got;
