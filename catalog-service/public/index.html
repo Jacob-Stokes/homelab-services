@@ -5,84 +5,196 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catalog</title>
 <style>
-:root{
-  --bg:#f4f5f3;--card:#fff;--ink:#1c2320;--mut:#66716b;--faint:#8b958f;--line:#d8ded9;--soft:#eef1ee;
-  --priv:#0f7a63;--priv-bg:#d9efe6;--pub:#2f5fb3;--pub-bg:#dde7fa;--int:#7a817d;--int-bg:#e8eae8;
-  --down:#b3261e;--down-bg:#fbe4e2;--hit:#9a5b00;--hit-bg:#fbefd9;
-  --ok:#2e7d32;--warn:#9a5b00;--err:#b3261e;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+:root {
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --card: #fff;
+  --ink: #1c1d21;
+  --mut: #60636b;
+  --faint: #696c75;
+  --line: #e1e2e6;
+  --soft: #f2f3f5;
+  --priv: #25262b;
+  --priv-bg: #f0f1f3;
+  --down: #a3312a;
+  --down-bg: #fdf1ef;
+  --hit: #885209;
+  --hit-bg: #fff5e3;
+  --ok: #315c45;
+  --warn: var(--hit);
+  --err: #b33c34;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --gutter: clamp(16px, 3vw, 56px);
+  --header: 64px;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#121614;--card:#1b201e;--ink:#e5ebe7;--mut:#8f9b95;--faint:#6d7872;--line:#313a35;--soft:#232a27;
-  --priv:#5cc9ad;--priv-bg:#173229;--pub:#86a9ec;--pub-bg:#1b2840;--int:#9aa29e;--int-bg:#262c29;
-  --down:#f08a82;--down-bg:#3b1d1b;--hit:#e8b15c;--hit-bg:#3a2d17;
-  --ok:#7fcf8b;--warn:#f0bd7c;--err:#ee7a7a;
-}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif}
-a{color:var(--priv)}
-header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-h1{font-size:17px;margin:0}
-.meta{color:var(--mut);font-size:12.5px}
-.tabs{display:flex;gap:4px;background:var(--soft);border-radius:9px;padding:3px}
-.tabs a{padding:4px 14px;border-radius:7px;text-decoration:none;color:var(--mut);font-weight:500}
-.tabs a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
-#mq{margin-left:auto;min-width:220px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--priv);outline-offset:2px}
-.banner{margin:12px 20px 0;padding:9px 13px;border-radius:8px;background:var(--down-bg);color:var(--down);font-size:13px}
-.hidden{display:none!important}
-
-/* ===== Map ===== */
-#mapView{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:18px 20px;max-width:1600px;margin:auto}
-#stage{position:relative}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p { margin:0 }
+h1,h2 { letter-spacing:-.025em }
+a { color:var(--ink); text-underline-offset:3px; text-decoration-color:#b0b2bb }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left }
+:focus-visible { outline:2px solid var(--ink); outline-offset:3px }
+.hidden { display:none!important }
+.mut,.meta { color:var(--mut) }
+.meta { font-size:13px; margin-left:auto; font-variant-numeric:tabular-nums }
+header {
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:white;
+  border-bottom:1px solid var(--line);
+}
+.bar,main,#banner { max-width:1680px; margin:auto; padding-inline:var(--gutter) }
+.bar,.tabs,.tabs a,h1,.view-title,.ways,.way,.srvtop,.downbtn,.tile,aside h2 {
+  display:flex;
+  align-items:center;
+}
+.bar { height:var(--header); gap:48px }
+h1 { font-size:20px; font-weight:650; gap:10px }
+.brand { width:30px; height:30px; color:white; background:var(--ink); border-radius:9px; padding:5px }
+.tabs { height:100%; gap:28px }
+.tabs a {
+  gap:8px;
+  height:100%;
+  position:relative;
+  font-weight:500;
+  color:var(--mut);
+  text-decoration:none;
+}
+.tabs a:hover,.tabs a.on { color:var(--ink) }
+.tabs a.on::after { content:""; position:absolute; inset:auto 0 -1px; height:2px; background:currentColor }
+.icon { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+main { padding-block:28px 48px }
+.view-title { gap:16px; margin-bottom:20px; flex-wrap:wrap }
+.view-title h2 { font-size:26px; font-weight:630; line-height:1.25; letter-spacing:-.035em }
+#counts { color:var(--mut); font-size:13px }
+input,select {
+  min-width:0;
+  font:inherit;
+  color:inherit;
+  background:white;
+  border:1px solid #d9dbe0;
+  border-radius:9px;
+  padding:8px 12px;
+}
+input[type=search] {
+  background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371757d' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") no-repeat 12px center/17px;
+  padding-left:37px;
+}
+input::placeholder { color:var(--faint) }
+#mq { margin-left:auto; width:clamp(265px,24vw,340px) }
+.banner { margin-top:12px; padding:10px 14px; border-radius:8px; background:var(--down-bg); color:var(--down) }
+.map-columns { display:grid; grid-template-columns:minmax(0,1fr) clamp(294px,24vw,340px); gap:22px; align-items:start }
+#stage { position:relative; min-width:0 }
 #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 #wires path{fill:none;stroke-width:1.6;opacity:.75}
 #wires .need{stroke:var(--ink)}
 #wires .use{stroke:var(--mut);stroke-dasharray:4 4}
 #wires .flow{stroke:var(--priv);stroke-width:2.4;opacity:.9}
 #wires .dep{stroke:var(--down);stroke-dasharray:3 3}
-.ways{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;align-items:center}
-.way{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border-radius:6px;color:var(--ink)}
-.way .sw{flex:none}
-.way:hover{background:var(--soft)}
-.way.on{background:var(--cb);color:var(--c)}
-.servers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.srv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px 16px}
-.srv.big{grid-column:1/-1}
-.srv.isdown{border-color:var(--down);box-shadow:0 0 0 1px var(--down)}
-.srv.isdown .srvtop h2{color:var(--down)}
-.srvtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.srvtop h2{font-size:16px;margin:0}
-.srvtop .mut{flex:1;min-width:160px}
-.downbtn{font-size:12.5px;color:var(--mut);border:1px solid var(--line);border-radius:7px;padding:3px 9px;white-space:nowrap}
-.downbtn:hover{color:var(--ink);border-color:var(--mut)}
-.srv.isdown .downbtn{color:var(--down);border-color:var(--down)}
-.srvstat{font-size:12.5px}
-.groups{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px}
-.grp h3{font-size:13px;color:var(--ink);margin:12px 0 6px;font-weight:600}
-.tiles{display:flex;flex-wrap:wrap;gap:6px}
-.tile{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;background:var(--cb);border:1px solid transparent;border-radius:6px;padding:4px 9px;transition:opacity .15s}
-.tile img{width:15px;height:15px;object-fit:contain}
-.tile small{color:var(--mut);font-size:11.5px}
-.tile:hover{border-color:var(--c)}
-.tile.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.tile.dim{opacity:.22}
-.tile.down{background:var(--down-bg);color:var(--down)}
-.tile.hit{background:var(--hit-bg);color:var(--hit)}
-.tile .no{position:absolute;top:-8px;right:-8px;background:var(--priv);color:var(--card);border-radius:50%;width:19px;height:19px;font-size:11px;line-height:19px;text-align:center;font-weight:700}
-.bad{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--err)}
-.bad.partial{background:var(--warn)}
-.r-tailnet{--c:var(--priv);--cb:var(--priv-bg)}
-.r-tunnel{--c:var(--pub);--cb:var(--pub-bg)}
-.r-internal{--c:var(--int);--cb:var(--int-bg)}
-aside{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;align-self:start;position:sticky;top:64px;max-height:calc(100vh - 82px);overflow:auto}
-aside h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
-aside h2 img{width:22px;height:22px;object-fit:contain}
-aside h3{font-size:13px;margin:18px 0 6px;font-weight:600}
-aside p{margin:6px 0}
-.mut{color:var(--mut)}
+.ways { gap:4px; flex-wrap:wrap; margin:0 0 15px -9px }
+.way { gap:7px; padding:5px 9px; border-radius:7px; font-size:13px; font-weight:500 }
+.way .mut { font-variant-numeric:tabular-nums; font-weight:400 }
+button.way:hover { background:#e9eaed }
+.way.on { background:var(--ink); color:white }
+.way.on .mut { color:#dcdee2 }
+.sw { display:inline-block; width:9px; height:9px; flex:none; color:#686b74 }
+.r-tailnet .sw { background:currentColor; border-radius:50% }
+.r-tunnel .sw { border:1.5px solid; border-radius:50% }
+.r-internal .sw { background:currentColor; border-radius:1.5px }
+.way.on .sw,.tile.sel .sw { color:inherit }
+.servers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+.srv,aside,.jobsec,.tsec,.rows:not(:empty) {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:14px;
+  box-shadow:0 1px 2px #191a2105;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.srv { padding:0 20px 18px }
+.srv.big { grid-column:1/-1 }
+.srv.isdown { border-color:var(--down) }
+.srvtop { gap:12px; padding:17px 0; border-bottom:1px solid var(--line) }
+.srvtop h2 { font-size:17px; line-height:1.35; font-weight:620 }
+.srvtop .mut { font-size:13px; margin-top:2px }
+.srvtop > .icon { width:21px; height:21px; color:#575a63; flex:none }
+.srvtop > div { min-width:0 }
+.srvstat { font-size:12px; font-weight:500; margin-left:8px; letter-spacing:0 }
+.downbtn {
+  margin-left:auto;
+  flex:none;
+  gap:6px;
+  font-size:12.5px;
+  font-weight:500;
+  color:var(--mut);
+  padding:6px 9px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.downbtn:hover,.srv.isdown .downbtn { color:var(--ink); background:var(--soft) }
+.srv > p { margin-top:14px; font-size:13px }
+.groups { display:grid; gap:14px; margin-top:16px }
+.groups:empty { display:none }
+.grp h3 { font-size:13px; color:var(--mut); margin:0 0 6px; font-weight:550 }
+.tiles { display:flex; flex-wrap:wrap; gap:7px }
+.tile {
+  position:relative;
+  z-index:2;
+  gap:7px;
+  border:1px solid #dfe0e4;
+  background:#fafafb;
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:13.5px;
+  font-weight:500;
+  line-height:20px;
+  transition:opacity .15s, background .15s;
+}
+.tile .sw { width:7px; height:7px; color:#777b84; margin-left:2px }
+.tile img,.row h3 img,aside h2 img { object-fit:contain }
+.tile img { width:16px; height:16px }
+.tile:hover { background:#eff0f2; border-color:#b9bbc2 }
+.tile small { color:var(--mut); font-size:12px; font-weight:400 }
+.tile.sel { background:var(--ink); border-color:var(--ink); color:white }
+.tile.sel small { color:#ddd }
+.tile.sel img { background:white; border-radius:3px; box-shadow:0 0 0 2px white }
+.tile.dim { opacity:.24 }
+.tile.down { background:var(--down-bg); color:var(--down); border-color:#ecc2bc }
+.tile.hit { background:var(--hit-bg); color:var(--hit); border-color:#e8d3ae }
+.tile .no { position:absolute; top:-8px; right:-6px; background:var(--ink); color:white; border-radius:50%; width:19px; height:19px; font-size:11px; line-height:19px; text-align:center; font-weight:650 }
+.bad { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--err); flex:none }
+.bad.partial { background:var(--warn) }
+aside {
+  position:sticky;
+  top:calc(var(--header) + 20px);
+  max-height:calc(100dvh - var(--header) - 40px);
+  overflow:auto;
+  padding:18px 20px;
+  scroll-margin-top:calc(var(--header) + 14px);
+}
+aside h2 { font-size:18px; gap:8px }
+aside h2 img { width:22px; height:22px }
+aside h3 { font-size:14px; margin:18px 0 7px; padding-top:16px; border-top:1px solid var(--line); font-weight:600 }
+aside p { margin:6px 0 }
+aside .list button,aside .flows button,aside .list .jlink {
+  width:calc(100% + 16px);
+  margin-inline:-8px;
+  padding:6px 8px;
+  font-size:13.5px;
+  line-height:1.45;
+}
+aside .list small { font-size:12.5px }
+.overview-row { display:flex; align-items:center; gap:8px }
+.overview-row .mut { font-size:12px }
+.overview-row .metric { margin-left:auto; font-variant-numeric:tabular-nums; font-size:13px; font-weight:550 }
+.flows button::after { content:""; float:right; margin:6px 4px 0; width:6px; height:6px; border:solid #90939c; border-width:1.5px 1.5px 0 0; transform:rotate(45deg) }
 .kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;margin:10px 0}
 .kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
 .link{color:var(--priv);text-decoration:underline;text-underline-offset:2px}
@@ -97,8 +209,8 @@ ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:
 ol.steps li::before{content:counter(s);background:var(--priv);color:var(--card);border-radius:50%;width:21px;height:21px;font-size:12px;line-height:21px;text-align:center;font-weight:700}
 .flows button{display:block;width:100%;padding:5px 8px;border-radius:7px;color:var(--priv)}
 .flows button:hover{background:var(--soft)}
-.sw{width:14px;height:14px;border-radius:4px;background:var(--cb);border:1px solid var(--c)}
-.pill{display:inline-block;border-radius:6px;padding:1px 7px;background:var(--cb,var(--soft));color:var(--c,var(--mut));font-size:12px}
+
+.pill{display:inline-block;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--mut);font-size:12px}
 .back{font-size:13px;color:var(--mut);margin-bottom:10px}
 .back:hover{color:var(--ink)}
 .chip{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 7px;margin:2px 3px 2px 0}
@@ -110,8 +222,7 @@ pre{background:var(--soft);border-radius:6px;padding:8px;overflow-x:auto;margin:
 .ct:last-child{border-bottom:0}
 
 /* ===== List ===== */
-#listView{padding:18px 20px;max-width:1500px;margin:auto}
-.controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.controls{display:flex;flex-wrap:wrap;align-items:center}
 .controls input[type=search]{flex:1;min-width:220px}
 label{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--priv)}
@@ -145,8 +256,7 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .new-key .warn{color:var(--warn);font-size:12px;display:block}
 .toggle-link{color:var(--priv);font-size:13px;margin-bottom:12px}
 /* ===== Jobs ===== */
-#jobsView{padding:18px 20px;max-width:1500px;margin:auto}
-.jobsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 16px 8px;margin-bottom:16px}
+.jobsec{margin-bottom:16px}
 .jobsec h2{font-size:15px;margin:12px 0 4px}
 .jobsec > p{margin:0 0 6px;font-size:13px}
 .jrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:4px 18px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
@@ -160,9 +270,8 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .jhead{color:var(--mut);font-size:12.5px;border-top:0;padding-bottom:2px}
 .svclinks a{margin-right:8px}
 /* ===== Tools ===== */
-#toolsView{padding:18px 20px;max-width:1300px;margin:auto}
 .tsum{color:var(--mut);margin:0 0 14px}
-.tsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.tsec{margin-bottom:16px}
 .tsec h2{font-size:16px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .tsec h2 a{color:var(--ink);text-decoration:none}
 .tsec h2 a:hover{text-decoration:underline}
@@ -173,50 +282,122 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .kind{display:inline-block;font-size:11.5px;border-radius:5px;padding:0 6px;margin-left:6px;font-weight:500}
 .k-read{background:var(--priv-bg);color:var(--priv)}
 .k-write{background:var(--hit-bg);color:var(--hit)}
-.k-unstated{background:var(--int-bg);color:var(--int)}
+.k-unstated{background:var(--soft);color:var(--mut)}
 .params{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
 .params th{color:var(--mut);font-weight:500}
 .params td,.params th{border-top:1px solid var(--line);padding:4px 8px 4px 0;text-align:left;vertical-align:top}
 .prewrap{white-space:pre-wrap}
-@media (max-width:980px){
-  #mapView{grid-template-columns:1fr}
-  aside{position:static;max-height:none;order:-1}
-  .servers{grid-template-columns:1fr}
-  .row,.jrow{grid-template-columns:1fr}
-  .jhead{display:none}
-  #mq{margin-left:0;width:100%}
+.controls { gap:10px; margin-bottom:20px }
+.rows:not(:empty),.jobsec,.tsec { padding:4px 22px 8px }
+.row,.jrow,.trow { padding-block:15px }
+.row:last-child { border-bottom:0 }
+.row .desc,.jrow .desc,.trow .desc { margin:4px 0; color:var(--mut); line-height:1.55 }
+.jobsec h2,.tsec h2 { font-size:18px; margin:14px 0 6px }
+.jobsec h2 .mut,.tsec h2 .mut { font-size:13px; font-weight:400; letter-spacing:0 }
+.tsec > .desc,.tsec > .mut,.tsec > details { margin-bottom:12px }
+.tsec > .mut,.tsum,.trow .mut,summary { font-size:13px; color:var(--mut) }
+.tn { font-size:13px }
+summary { cursor:pointer }
+summary:hover { color:var(--ink) }
+.params { table-layout:fixed }
+.params th:last-child { width:50% }
+.krow { flex-wrap:wrap }
+.krow .name { overflow-wrap:anywhere }
+main:not(#mapView) { max-width:1380px }
+.overview-toggle,.mobile-back { display:none }
+@media(min-width:1150px) {
+  .big .grp { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px }
+  .big .grp h3 { padding-top:7px; margin:0 }
+  .big .groups { gap:12px }
+}
+@media(max-width:1240px) {
+  .servers { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:980px) {
+  .map-columns { grid-template-columns:minmax(0,1fr) }
+  aside { position:static; max-height:none; order:-1 }
+  .desktop-back { display:none }
+  .mobile-back { display:inline }
+  .back { min-height:32px }
+  aside.overview:not(.expanded) { display:none }
+  .overview-toggle { display:block; margin-left:auto; color:var(--mut); text-decoration:underline; text-underline-offset:3px }
+  .view-title { gap:10px }
+  .view-title:has(.overview-toggle.hidden) { display:none }
+  #mq { width:100%; margin-left:0 }
+  .bar { gap:30px }
+  .tabs { gap:20px }
+  .row,.jrow { grid-template-columns:minmax(0,1fr) }
+  .jhead { display:none }
+  .controls input[type=search] { flex:1 0 100%; min-width:0 }
+  .controls select { flex:auto }
+}
+@media(max-width:660px) {
+  :root { --header:98px }
+  .bar { flex-wrap:wrap; gap:0; padding-top:6px }
+  .brand { width:26px; height:26px }
+  h1 { font-size:18px }
+  .tabs { order:3; width:100%; height:44px; justify-content:space-between; gap:8px }
+  .tabs a { gap:5px; font-size:13px }
+  .view-title { margin-bottom:14px }
+  .view-title h2 { font-size:22px }
+  #counts { order:2; width:100% }
+  #mq { order:3 }
+  main { padding-block:18px }
+  .ways { gap:1px; margin:0 0 12px -5px }
+  .way { padding:5px; gap:5px; font-size:12px }
+  .srv,aside,.jobsec,.tsec,.rows:not(:empty) { padding-inline:14px; border-radius:12px }
+  .srvtop { gap:8px; flex-wrap:wrap; align-items:flex-start }
+  .srvtop > div { flex:1 1 110px }
+  .srvtop > .icon { display:none }
+  .tile { padding:8px; font-size:13px; max-width:100% }
+  .tile small { white-space:nowrap }
+  input,select { font-size:16px }
+  .controls select { max-width:100% }
+  .controls label { flex-basis:100% }
+  .params { font-size:12px }
+  .krow .rmeta { overflow-wrap:anywhere }
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>Catalog</h1>
-  <nav class="tabs" aria-label="View">
-    <a href="#map" id="tabMap" class="on">Map</a>
-    <a href="#list" id="tabList">List</a>
-    <a href="#jobs" id="tabJobs">Jobs</a>
-    <a href="#tools" id="tabTools">Tools</a>
-  </nav>
-  <span class="meta" id="meta">Loading</span>
-  <input id="mq" type="search" placeholder="Find a service" aria-label="Find a service on the map">
+  <div class="bar">
+    <h1><svg class="brand" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Catalog</h1>
+    <nav class="tabs" aria-label="View">
+      <a href="#map" id="tabMap" class="on"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/></svg>Map</a>
+      <a href="#list" id="tabList"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>List</a>
+      <a href="#jobs" id="tabJobs"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2"/></svg>Jobs</a>
+      <a href="#tools" id="tabTools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7a2.2 2.2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4Z"/></svg>Tools</a>
+    </nav>
+    <span class="meta" id="meta">Loading</span>
+  </div>
 </header>
 <div id="banner"></div>
 
 <main id="mapView">
-  <section id="stage" aria-label="Map of services by server">
-    <svg id="wires" aria-hidden="true"></svg>
-    <div class="ways" id="ways"></div>
-    <div class="servers" id="servers"></div>
-  </section>
-  <aside id="side" aria-live="polite"></aside>
+  <div class="view-title">
+    <h2>Service map</h2>
+    <span id="counts"></span>
+    <button class="overview-toggle" aria-controls="side" aria-expanded="false">Overview</button>
+    <input id="mq" type="search" placeholder="Find a service" aria-label="Find a service on the map">
+  </div>
+  <div class="map-columns">
+    <section id="stage" aria-label="Map of services by server">
+      <svg id="wires" aria-hidden="true"></svg>
+      <div class="ways" id="ways"></div>
+      <div class="servers" id="servers"></div>
+    </section>
+    <aside id="side" aria-live="polite"></aside>
+  </div>
 </main>
 
 <main id="listView" class="hidden">
+  <div class="view-title"><h2>Services</h2></div>
   <div class="controls">
-    <input type="search" id="q" placeholder="Filter by name, hostname, tag, description" aria-label="Filter services">
+    <input type="search" id="q" placeholder="Search services, hosts and tags" aria-label="Filter services">
     <select id="host" aria-label="Host"><option value="">All hosts</option></select>
     <select id="category" aria-label="Category"><option value="">All categories</option></select>
-    <select id="reachF" aria-label="Reached"><option value="">Reached any way</option><option value="tailnet">Private</option><option value="tunnel">Public</option><option value="internal">Internal only</option></select>
+    <select id="reachF" aria-label="Reached"><option value="">All access types</option><option value="tailnet">Private</option><option value="tunnel">Public</option><option value="internal">Internal only</option></select>
     <select id="status" aria-label="Status"><option value="">All statuses</option><option>running</option><option>partial</option><option>stopped</option><option>unknown</option></select>
     <label><input type="checkbox" id="internal"> Show internal</label>
   </div>
@@ -236,6 +417,7 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 </main>
 
 <main id="jobsView" class="hidden">
+  <div class="view-title"><h2>Jobs</h2></div>
   <div class="controls">
     <input type="search" id="jq" placeholder="Filter by name, command, service" aria-label="Filter jobs">
     <select id="jhost" aria-label="Host"><option value="">All hosts</option></select>
@@ -245,6 +427,7 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 </main>
 
 <main id="toolsView" class="hidden">
+  <div class="view-title"><h2>MCP tools</h2></div>
   <div class="controls">
     <input type="search" id="tq" placeholder="Filter by tool, description, backend" aria-label="Filter tools">
     <select id="tbackend" aria-label="Backend"><option value="">All backends</option></select>
@@ -342,6 +525,7 @@ const servers = () => {
 // ---------- map: drawing ----------
 function drawStatic(){
   const S = onMap();
+  $("#counts").textContent = `${S.length} services on ${servers().length} machines`;
   $("#ways").innerHTML = Object.entries(WAYS).map(([k,[n,d]]) =>
     `<button class="way r-${k}" data-way="${k}" title="${esc(d)}"><span class="sw"></span>${n} <span class="mut">${S.filter(s => s.reach === k).length}</span></button>`).join("") +
     `<span class="way"><span class="bad"></span>Not running</span>`;
@@ -353,7 +537,7 @@ function drawStatic(){
     const up = sv.status === "up";
     const stat = up ? "" : sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat state st-stopped">${esc(sv.status)}</span>`;
     return `<div class="srv ${mine.length > 12 ? "big" : ""}" data-srv-card="${esc(sv.name)}">
-      <div class="srvtop"><h2>${esc(sv.name)}</h2>${stat}<span class="mut">${esc(sv.summary || sv.description || "")}</span>${mine.length ? `<button class="downbtn" data-down="${esc(sv.name)}">If it goes down</button>` : ""}</div>
+      <div class="srvtop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h1M6 17.5h1"/></svg><div><h2>${esc(sv.name)}${stat}</h2><p class="mut">${esc(sv.summary || sv.description || "")}</p></div>${mine.length ? `<button class="downbtn" data-down="${esc(sv.name)}">Outage impact</button>` : ""}</div>
       ${mine.length ? "" : `<p class="mut">Nothing hosted here yet.</p>`}<div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
     </div>`;
   }).join("");
@@ -362,14 +546,18 @@ function tile(s){
   const n = users(s.id).length;
   const bad = s.status === "stopped" ? `<span class="bad" title="stopped"></span>` : s.status === "partial" ? `<span class="bad partial" title="partly running"></span>` : "";
   const addr = s.hostnames[0] ? " · " + s.hostnames[0] : "";
-  return `<button class="tile r-${s.reach}" data-s="${esc(s.id)}" title="${esc(WAYS[s.reach][0] + addr + " · " + s.status)}">${s.icon_url ? `<img src="${esc(iconSrc(s.icon_url))}" alt="" width="15" height="15" onerror="this.remove()">` : ""}${esc(s.title)}${bad}${n >= 5 ? `<small>${n} need it</small>` : ""}</button>`;
+  return `<button class="tile r-${s.reach}" data-s="${esc(s.id)}" aria-label="${esc(s.title)}, ${WAYS[s.reach][0]}, ${esc(s.status)}" title="${esc(WAYS[s.reach][0] + addr + " · " + s.status)}">${s.icon_url ? `<img src="${esc(iconSrc(s.icon_url))}" alt="" width="15" height="15" onerror="this.remove()">` : ""}${esc(s.title)}${bad}${n >= 5 ? `<small>${n} need it</small>` : ""}<span class="sw"></span></button>`;
 }
 
 function apply(){
   const tiles = [...document.querySelectorAll("#servers .tile[data-s]")];
   tiles.forEach(t => { t.classList.remove("sel","dim","down","hit"); t.querySelector(".no")?.remove(); });
   document.querySelectorAll(".srv").forEach(c => c.classList.toggle("isdown", st.kind === "down" && c.dataset.srvCard === st.srv));
-  document.querySelectorAll(".way").forEach(w => w.classList.toggle("on", st.kind === "way" && w.dataset.way === st.w));
+  document.querySelectorAll("button.way").forEach(w => {
+    const active = st.kind === "way" && w.dataset.way === st.w;
+    w.classList.toggle("on", active);
+    w.setAttribute("aria-pressed", active);
+  });
   const q = $("#mq").value.trim().toLowerCase();
   const T = id => document.querySelector(`.tile[data-s="${CSS.escape(id)}"]`);
   const mark = (id, c) => T(id)?.classList.add(c);
@@ -410,6 +598,11 @@ function apply(){
   const same = aside.dataset.key === key;
   const open = same ? [...aside.querySelectorAll("details[open] summary")].map(x => x.textContent) : [];
   const top = same ? aside.scrollTop : 0;
+  const home = st.kind === "home";
+  aside.classList.toggle("overview", home);
+  const toggle = $(".overview-toggle");
+  toggle.classList.toggle("hidden", !home);
+  toggle.setAttribute("aria-expanded", aside.classList.contains("expanded"));
   aside.innerHTML = side();
   aside.dataset.key = key;
   aside.querySelectorAll("details summary").forEach(x => { if (open.includes(x.textContent)) x.parentElement.open = true; });
@@ -447,7 +640,7 @@ function drawWires(ws){
 }
 
 // ---------- map: side panel ----------
-const back = `<button class="back" data-home>&larr; Overview</button>`;
+const back = `<button class="back" data-home><span class="desktop-back">&larr; Overview</span><span class="mobile-back">&larr; Back to map</span></button>`;
 const why = e => (e.why || "") + (SOURCE[e.source] || "");
 const sbtn = (id, sub) => `<button data-s="${esc(id)}">${esc(by[id].title)} <span class="mut">${esc(by[id].host)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
 const reachPill = r => `<span class="pill r-${r}">${WAYS[r][0]}</span>`;
@@ -543,13 +736,16 @@ function side(){
   const hubs = S.map(s => [s, users(s.id).length]).filter(x => x[1] >= 5).sort((a,b) => b[1]-a[1]);
   const down = S.filter(s => s.status === "stopped" || s.status === "partial");
   const probs = data.map.problems || [];
-  return `<h2>${S.length} services on ${servers().length} machines</h2>
-    ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
-    ${failedJobs().length ? `<h3>Jobs that failed last time (${failedJobs().length})</h3><div class="list">${failedJobs().map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} <span class="mut">${esc(j.host)}</span><small>${esc(when(j))}</small></a>`).join("")}</div>` : ""}
-    ${tools.totals?.advertised ? `<h3>AI tools</h3><p><a class="link" href="#tools">${tools.totals.advertised} tools from ${tools.totals.backendsOn} backends</a> <span class="mut">· about ${fmtK(tools.totals.tokens)} tokens added to every request</span></p>` : ""}
-    <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
-    <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
-    <h3>What breaks</h3><div class="flows">${servers().filter(sv => S.some(s => s.host === sv.name)).map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
+  const overviewRow = (s, metric) => `<button data-s="${esc(s.id)}"><span class="overview-row">
+    ${esc(s.title)} <span class="mut">${esc(s.host)}</span><span class="metric">${metric}</span>
+  </span></button>`;
+  return `<h2>Overview</h2>
+    ${down.length ? `<h3>Service issues</h3><div class="list">${down.map(s => overviewRow(s, `<span class="st-${s.status}">${esc(s.status)}</span>`)).join("")}</div>` : ""}
+    ${failedJobs().length ? `<h3>Failed jobs (${failedJobs().length})</h3><div class="list">${failedJobs().map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} <span class="mut">${esc(j.host)}</span><small>${esc(when(j))}</small></a>`).join("")}</div>` : ""}
+    ${tools.totals?.advertised ? `<h3>AI tools</h3><p><a class="link" href="#tools">${tools.totals.advertised} tools from ${tools.totals.backendsOn} backends</a> <span class="mut">· about ${fmtK(tools.totals.tokens)} tokens of tool definitions</span></p>` : ""}
+    <h3>Services others rely on</h3><div class="list">${hubs.map(([s,n]) => overviewRow(s, n)).join("")}</div>
+    <h3>Flows</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
+    <h3>Outage impact</h3><div class="flows">${servers().filter(sv => S.some(s => s.host === sv.name)).map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
     ${probs.length ? `<h3>Problems</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
 }
 
@@ -702,7 +898,10 @@ function renderTools(){
   let head;
   if (!tools.configured) head = `<div class="banner" style="margin:0 0 14px">The gateway's tool list isn't set up for the catalog (GATEWAY_URL and GATEWAY_TOOLS_TOKEN).</div>`;
   else head = (tools.error ? `<div class="banner" style="margin:0 0 14px">${esc(tools.error)}${tools.backends.length ? " Showing the last list fetched." : ""}</div>` : "") +
-    (tools.backends.length ? `<p class="tsum">${T.advertised} tools offered to AI clients, from ${T.backendsOn} of ${T.backends} backends · about ${fmtK(T.tokens)} tokens added to every request (definition size / 4, a rough guide) · tool lists are fetched when the gateway starts, so restart it after a backend's tools change</p>` : "");
+    (tools.backends.length ? `<div class="tsum">${T.advertised} tools · ${T.backendsOn} of ${T.backends} backends enabled · ~${fmtK(T.tokens)} tokens in tool definitions
+      <details><summary>About this inventory</summary>
+        <p>The estimate uses one token per four characters. The gateway fetches tool lists at startup. Restart it to pick up changes to a backend’s tools.</p>
+      </details></div>` : "");
   const probs = (tools.problems || []).length ? `<div class="banner" style="margin:0 0 14px">${tools.problems.map(esc).join("<br>")}</div>` : "";
   const secs = tools.backends.filter(b => (!only || b.name === only) && (showOff || b.enabled || only)).map(b => {
     const list = b.tools.filter(t => (showOff || t.advertised || !b.enabled) && (!kind || t.kind === kind) &&
@@ -819,7 +1018,10 @@ function setView(v){
   $("#toolsView").classList.toggle("hidden", v !== "tools");
   $("#tabTools").classList.toggle("on", v === "tools");
   $("#tabJobs").classList.toggle("on", v === "jobs");
-  $("#mq").classList.toggle("hidden", v !== "map");
+  document.querySelectorAll(".tabs a").forEach(tab => {
+    if (tab.hash === "#" + v) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
   $("#tabMap").classList.toggle("on", v === "map");
   $("#tabList").classList.toggle("on", v === "list");
   renderAll();
@@ -845,7 +1047,29 @@ function hashFor(){
   if (st.kind === "flow") return "#flow-" + st.i;
   return location.pathname;
 }
-addEventListener("hashchange", () => { readHash(); setView(view); });
+let mapScroll = 0;
+function focusMapPanel(){
+  if (view !== "map" || !matchMedia("(max-width:980px)").matches) return;
+  if (st.kind === "home") {
+    window.scrollTo(0, mapScroll);
+    mapScroll = 0;
+  } else {
+    window.scrollTo(0, 0);
+  }
+}
+$(".overview-toggle").addEventListener("click", () => {
+  st = { kind:"home" };
+  history.replaceState(null, "", location.pathname);
+  $("#side").classList.toggle("expanded");
+  apply();
+});
+addEventListener("hashchange", () => {
+  mapScroll = 0;
+  readHash();
+  setView(view);
+  window.scrollTo(0, 0);
+  focusMapPanel();
+});
 
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-listq]");
@@ -857,6 +1081,7 @@ document.addEventListener("click", e => {
   if (view !== "map") return;
   const b = e.target.closest("#mapView button"); if (!b) return;
   const d = b.dataset;
+  if (st.kind === "home") mapScroll = window.scrollY;
   if (d.s) st = (st.kind === "svc" && st.id === d.s) ? { kind: "home" } : { kind: "svc", id: d.s };
   else if (d.down) st = (st.kind === "down" && st.srv === d.down) ? { kind: "home" } : { kind: "down", srv: d.down };
   else if (d.flow) st = { kind: "flow", i: +d.flow };
@@ -865,15 +1090,16 @@ document.addEventListener("click", e => {
   else return;
   history.replaceState(null, "", hashFor());
   apply();
+  focusMapPanel();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && view === "map"){ st = { kind: "home" }; $("#mq").value = ""; history.replaceState(null, "", location.pathname); apply(); }
+  if (e.key === "Escape" && view === "map"){ st = { kind: "home" }; $("#mq").value = ""; history.replaceState(null, "", location.pathname); apply(); focusMapPanel(); }
 });
 $("#mq").addEventListener("input", apply);
 $("#mq").addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   const q = e.target.value.trim().toLowerCase(), hit = q && onMap().find(s => s.title.toLowerCase().includes(q) || s.name.includes(q));
-  if (hit){ st = { kind: "svc", id: hit.id }; e.target.value = ""; history.replaceState(null, "", hashFor()); apply(); }
+  if (hit){ mapScroll = window.scrollY; st = { kind: "svc", id: hit.id }; e.target.value = ""; history.replaceState(null, "", hashFor()); apply(); focusMapPanel(); }
 });
 addEventListener("resize", redrawWires);
 new ResizeObserver(redrawWires).observe($("#stage"));
