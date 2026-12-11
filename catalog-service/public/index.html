@@ -158,14 +158,13 @@ button.way:hover { background:#e9eaed }
   transition:opacity .15s, background .15s;
 }
 .tile .sw { width:7px; height:7px; color:#777b84; margin-left:2px }
-.tile img,.row h3 img,aside h2 img { object-fit:contain; filter:grayscale(1) }
+.tile img,.row h3 img,aside h2 img { object-fit:contain }
 .tile img { width:16px; height:16px }
 .tile:hover { background:#eff0f2; border-color:#b9bbc2 }
-.tile:hover img,.row:hover h3 img { filter:none }
 .tile small { color:var(--mut); font-size:12px; font-weight:400 }
 .tile.sel { background:var(--ink); border-color:var(--ink); color:white }
 .tile.sel small { color:#ddd }
-.tile.sel img { filter:grayscale(1) brightness(1.8) }
+.tile.sel img { background:white; border-radius:3px; box-shadow:0 0 0 2px white }
 .tile.dim { opacity:.24 }
 .tile.down { background:var(--down-bg); color:var(--down); border-color:#ecc2bc }
 .tile.hit { background:var(--hit-bg); color:var(--hit); border-color:#e8d3ae }
