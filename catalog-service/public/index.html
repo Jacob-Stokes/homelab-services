@@ -281,21 +281,29 @@ async function getJSON(url){
 // The last data seen is kept in this browser and drawn at once on the
 // next visit, then replaced when the fresh data arrives.
 const SAVED = "catalog-last-v1";
-function show([svc, map, jb, tl]){
+// what the page shows, minus build times, to skip redraws when nothing changed
+const shownAs = got => JSON.stringify(got, (k, v) => k === "builtAt" || k === "generatedAt" ? undefined : v);
+let lastShown = "";
+function show(got){
+  const [svc, map, jb, tl] = got;
+  const sig = shownAs(got);
+  $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
+  if (sig === lastShown) return false;
+  lastShown = sig;
   data = { services: svc.services, map, builtAt: svc.builtAt };
   jobs = jb;
   tools = tl;
   by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
-  $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
   $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
   populateFilters();
   if (!loaded) { readHash(); loaded = true; }
   renderAll();
+  return true;
 }
 function showSaved(){
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED) || "null");
-    if (saved?.length === 4) { show(saved); return true; }
+    if (saved?.length === 4) return show(saved);
   } catch { localStorage.removeItem(SAVED); }
   return false;
 }
@@ -306,8 +314,7 @@ async function load(){
       getJSON("/api/jobs").catch(() => ({ jobs: [], hosts: [], problems: ["Jobs could not be loaded"] })),
       getJSON("/api/tools").catch(e => ({ configured: true, error: "Tools could not be loaded: " + e.message, backends: [], totals: {}, problems: [] })),
     ]);
-    show(got);
-    try { localStorage.setItem(SAVED, JSON.stringify(got)); } catch { /* full or blocked: just no head start next time */ }
+    if (show(got)) try { localStorage.setItem(SAVED, JSON.stringify(got)); } catch { /* full or blocked: just no head start next time */ }
   } catch (e) {
     $("#banner").innerHTML = `<div class="banner">${esc(e.message)}</div>`;
   }
@@ -871,8 +878,10 @@ new ResizeObserver(redrawWires).observe($("#stage"));
 ["load", "error"].forEach(t => $("#servers").addEventListener(t, e => { if (e.target.tagName === "IMG") redrawWires(); }, true));
 document.fonts?.ready.then(redrawWires);
 
-if (showSaved()) setView(view);
-load().then(() => setView(view));
+// setView draws the current view; only needed when load() hasn't just drawn it
+let drawnFromSaved = showSaved();
+if (drawnFromSaved) setView(view);
+load().then(() => { if (!drawnFromSaved) setView(view); });
 setInterval(load, 60_000);
 </script>
 </body>
