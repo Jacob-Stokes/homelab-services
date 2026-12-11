@@ -12,6 +12,8 @@ import { readGlossary, readHosts } from "./sources/glossary.js";
 import { buildReachIndex } from "./sources/reach.js";
 import { readMap, MapFile } from "./sources/mapdata.js";
 import { readJobs } from "./sources/jobs.js";
+import { fetchGatewayTools, gatewayConfigured, toolKind, toolTokens, type GatewayBackend, type GatewayInventory, type GatewayTool } from "./sources/gateway.js";
+import type { ServiceCatalogFile } from "./sources/catalogs.js";
 import { buildCatalog, ServiceRecord } from "./join.js";
 import { listKeys, createKey, revokeKey, validate } from "./keys.js";
 
@@ -37,7 +39,60 @@ const ADMIN_PROXY_SECRET = process.env.CATALOG_ADMIN_SECRET || "";
 // Default on, for compatibility; set TRUST_CF_ACCESS=false behind a proxy.
 const TRUST_CF_ACCESS = (process.env.TRUST_CF_ACCESS ?? "true").toLowerCase() !== "false";
 
+type ToolView = GatewayTool & { tokens: number; kind: "read" | "write" | "unstated" };
+type BackendView = Omit<GatewayBackend, "tools"> & { service?: string; tokens: number; tools: ToolView[] };
+interface ToolsView {
+  configured: boolean;
+  error?: string;
+  generatedAt?: string;
+  backends: BackendView[];
+  totals: { backends: number; backendsOn: number; tools: number; advertised: number; tokens: number };
+  problems: string[];
+}
+
+// Joins the gateway's backends to catalog services through each
+// catalog.yml's `mcp:` line, and adds the rough token cost and read/write
+// kind of every tool.
+function buildToolsView(inv: GatewayInventory | null, hints: ServiceCatalogFile[], error?: string): ToolsView {
+  const empty = { backends: 0, backendsOn: 0, tools: 0, advertised: 0, tokens: 0 };
+  if (!gatewayConfigured()) return { configured: false, backends: [], totals: empty, problems: [] };
+  if (!inv) return { configured: true, error: error ?? "gateway unavailable", backends: [], totals: empty, problems: [] };
+  const problems: string[] = [];
+  const names = new Set(inv.backends.map((b) => b.name));
+  const owner = new Map<string, string>();
+  for (const h of hints) {
+    const list = h.mcp === undefined ? [] : Array.isArray(h.mcp) ? h.mcp : [h.mcp];
+    for (const m of list) {
+      if (!names.has(m)) { problems.push(`${h.service}/catalog.yml: mcp "${m}" is not a gateway backend`); continue; }
+      if (owner.has(m)) { problems.push(`gateway backend "${m}" is claimed by both ${owner.get(m)} and ${h.service}`); continue; }
+      owner.set(m, h.service);
+    }
+  }
+  const backends: BackendView[] = inv.backends.map((b) => {
+    const tools = b.tools.map((t) => ({ ...t, tokens: toolTokens(t), kind: toolKind(t) }));
+    const service = owner.get(b.name);
+    if (!service) problems.push(`gateway backend "${b.name}" is not linked to a service: add "mcp: ${b.name}" to its catalog.yml`);
+    return { ...b, ...(service ? { service } : {}), tools, tokens: tools.reduce((n, t) => n + t.tokens, 0) };
+  });
+  const all = backends.flatMap((b) => b.tools);
+  const offered = all.filter((t) => t.advertised);
+  return {
+    configured: true,
+    generatedAt: inv.generatedAt,
+    backends,
+    totals: {
+      backends: backends.length,
+      backendsOn: backends.filter((b) => b.enabled).length,
+      tools: all.length,
+      advertised: offered.length,
+      tokens: offered.reduce((n, t) => n + t.tokens, 0),
+    },
+    problems,
+  };
+}
+
 interface CatalogCache {
+  tools: ToolsView;
   services: ServiceRecord[];
   infra: ReturnType<typeof buildCatalog>["infra"];
   map: MapFile;
@@ -50,7 +105,8 @@ let cache: CatalogCache | undefined;
 async function rebuild(): Promise<CatalogCache> {
   if (cache && Date.now() - cache.builtAt < CACHE_TTL_MS) return cache;
   try {
-    const [beszel, accessApps] = await Promise.all([
+    let toolsError: string | undefined;
+    const [beszel, accessApps, gateway] = await Promise.all([
       fetchBeszelState().catch((e) => {
         console.error("beszel failed:", e.message);
         return { systems: [], containers: [] };
@@ -59,6 +115,13 @@ async function rebuild(): Promise<CatalogCache> {
         console.error("access failed:", e.message);
         return [];
       }),
+      gatewayConfigured()
+        ? fetchGatewayTools().catch((e) => {
+            console.error("gateway tools failed:", e.message);
+            toolsError = e.message;
+            return null;
+          })
+        : Promise.resolve(null),
     ]);
     const tunnel = readTunnelRoutes();
     const map = readMap();
@@ -68,7 +131,11 @@ async function rebuild(): Promise<CatalogCache> {
     const { services, infra, problems } = buildCatalog(
       hints, beszel, tunnel, accessApps, buildReachIndex(tunnel), map,
     );
-    cache = { services, infra, map, problems, builtAt: Date.now() };
+    // keep the last good tool list through a gateway restart
+    const tools = gateway || !cache?.tools?.backends.length
+      ? buildToolsView(gateway, hints, toolsError)
+      : { ...cache.tools, error: toolsError };
+    cache = { services, infra, map, problems: [...problems, ...tools.problems], tools, builtAt: Date.now() };
     return cache;
   } catch (e: any) {
     return (cache = {
@@ -76,6 +143,7 @@ async function rebuild(): Promise<CatalogCache> {
       infra: cache?.infra ?? { cloudflared_routes: [], hosts: [], access_apps: [] },
       map: cache?.map ?? { auto: {}, services: {}, extras: [], links: [], flows: [], jobs: {} },
       problems: cache?.problems ?? [],
+      tools: cache?.tools ?? buildToolsView(null, [], e.message),
       builtAt: Date.now(),
       error: e.message,
     });
@@ -216,6 +284,16 @@ app.get("/api/map", async (c) => {
     hidden: Object.entries(map.services).filter(([, f]) => f.hide).map(([n]) => n),
     problems: [...problems, ...unknownFlowIds.map((id) => `unknown service in flow: ${id}`)],
   });
+});
+
+// Tools: every MCP gateway backend with its tools (descriptions, inputs,
+// read/write kind, rough token cost) and the catalog service it belongs to.
+// ?service=<name> keeps that service's backends.
+app.get("/api/tools", async (c) => {
+  const { tools, builtAt } = await rebuild();
+  const svc = c.req.query("service");
+  const backends = svc ? tools.backends.filter((b) => b.service === svc) : tools.backends;
+  return c.json({ builtAt: new Date(builtAt).toISOString(), ...tools, backends });
 });
 
 // Jobs: what runs on each host outside the compose services (cron, systemd

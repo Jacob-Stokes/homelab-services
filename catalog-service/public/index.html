@@ -159,6 +159,25 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .jrow details dd{margin:0;overflow-wrap:anywhere}
 .jhead{color:var(--mut);font-size:12.5px;border-top:0;padding-bottom:2px}
 .svclinks a{margin-right:8px}
+/* ===== Tools ===== */
+#toolsView{padding:18px 20px;max-width:1300px;margin:auto}
+.tsum{color:var(--mut);margin:0 0 14px}
+.tsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.tsec h2{font-size:16px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tsec h2 a{color:var(--ink);text-decoration:none}
+.tsec h2 a:hover{text-decoration:underline}
+.tsec > details{margin:6px 0}
+.trow{border-top:1px solid var(--line);padding:8px 0}
+.trow.off{opacity:.6}
+.tn{font-family:var(--mono);font-weight:600}
+.kind{display:inline-block;font-size:11.5px;border-radius:5px;padding:0 6px;margin-left:6px;font-weight:500}
+.k-read{background:var(--priv-bg);color:var(--priv)}
+.k-write{background:var(--hit-bg);color:var(--hit)}
+.k-unstated{background:var(--int-bg);color:var(--int)}
+.params{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.params th{color:var(--mut);font-weight:500}
+.params td,.params th{border-top:1px solid var(--line);padding:4px 8px 4px 0;text-align:left;vertical-align:top}
+.prewrap{white-space:pre-wrap}
 @media (max-width:980px){
   #mapView{grid-template-columns:1fr}
   aside{position:static;max-height:none;order:-1}
@@ -176,6 +195,7 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
     <a href="#map" id="tabMap" class="on">Map</a>
     <a href="#list" id="tabList">List</a>
     <a href="#jobs" id="tabJobs">Jobs</a>
+    <a href="#tools" id="tabTools">Tools</a>
   </nav>
   <span class="meta" id="meta">Loading</span>
   <input id="mq" type="search" placeholder="Find a service" aria-label="Find a service on the map">
@@ -224,6 +244,16 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
   <div id="jobsBody"></div>
 </main>
 
+<main id="toolsView" class="hidden">
+  <div class="controls">
+    <input type="search" id="tq" placeholder="Filter by tool, description, backend" aria-label="Filter tools">
+    <select id="tbackend" aria-label="Backend"><option value="">All backends</option></select>
+    <select id="tkind" aria-label="Kind"><option value="">Read or write</option><option value="read">Only reads</option><option value="write">Writes</option><option value="unstated">Not stated</option></select>
+    <label><input type="checkbox" id="toff"> Show switched off and hidden</label>
+  </div>
+  <div id="toolsBody"></div>
+</main>
+
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -236,6 +266,7 @@ const SOURCE = { host: "", notes: " (map.yml)", catalog: " (catalog.yml)", auto:
 
 let data = { services: [], map: { servers: [], flows: [], hidden: [], problems: [] }, builtAt: null };
 let jobs = { jobs: [], hosts: [], problems: [] };
+let tools = { configured: false, backends: [], totals: {}, problems: [] };
 let by = {};
 let st = { kind: "home" };
 let view = "map";
@@ -249,12 +280,14 @@ async function getJSON(url){
 }
 async function load(){
   try {
-    const [svc, map, jb] = await Promise.all([
+    const [svc, map, jb, tl] = await Promise.all([
       getJSON("/api/services?internal=true"), getJSON("/api/map"),
       getJSON("/api/jobs").catch(() => ({ jobs: [], hosts: [], problems: ["Jobs could not be loaded"] })),
+      getJSON("/api/tools").catch(e => ({ configured: true, error: "Tools could not be loaded: " + e.message, backends: [], totals: {}, problems: [] })),
     ]);
     data = { services: svc.services, map, builtAt: svc.builtAt };
     jobs = jb;
+    tools = tl;
     by = Object.fromEntries(data.services.map(s => [s.id || s.name, s]));
     $("#meta").textContent = `Updated ${new Date(svc.builtAt).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`;
     $("#banner").innerHTML = svc.error ? `<div class="banner">Partial data: ${esc(svc.error)}</div>` : "";
@@ -268,7 +301,7 @@ async function load(){
 let loaded = false;
 
 function renderAll(){
-  if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else renderList();
+  if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else if (view === "tools") renderTools(); else renderList();
 }
 
 // ---------- map: model ----------
@@ -460,6 +493,7 @@ function side(){
       <h3>Needs (${n.length}) <span class="mut">· solid lines</span></h3><div class="list">${n.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
       <h3>Needed by (${u.length}) <span class="mut">· ${u.length <= 12 ? "dashed lines" : "highlighted"}</span></h3><div class="list">${u.map(e => sbtn(e.service, why(e))).join("") || '<p class="mut">Nothing recorded</p>'}</div>
       ${jobsBlock(s.id)}
+      ${toolsBlock(s.id)}
       <h3>Details</h3>${containersBlock(s)}${accessBlock(s)}${secretsBlock(s)}${authBlock(s)}
       <p><a class="link" href="#list" data-listq="${esc(s.name)}">Show in the list</a></p>`;
   }
@@ -488,10 +522,11 @@ function side(){
   return `<h2>${S.length} services on ${servers().length} machines</h2>
     ${down.length ? `<h3>Not fully running (${down.length})</h3><div class="list">${down.map(s => sbtn(s.id, s.status)).join("")}</div>` : ""}
     ${failedJobs().length ? `<h3>Jobs that failed last time (${failedJobs().length})</h3><div class="list">${failedJobs().map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} <span class="mut">${esc(j.host)}</span><small>${esc(when(j))}</small></a>`).join("")}</div>` : ""}
+    ${tools.totals?.advertised ? `<h3>AI tools</h3><p><a class="link" href="#tools">${tools.totals.advertised} tools from ${tools.totals.backendsOn} backends</a> <span class="mut">· about ${fmtK(tools.totals.tokens)} tokens added to every request</span></p>` : ""}
     <h3>Most depended on</h3><div class="list">${hubs.map(([s,n]) => sbtn(s.id, n + " services need it")).join("")}</div>
     <h3>How things happen</h3><div class="flows">${data.map.flows.map((f,i) => `<button data-flow="${i}">${esc(f.title)}</button>`).join("")}</div>
     <h3>What breaks</h3><div class="flows">${servers().filter(sv => S.some(s => s.host === sv.name)).map(sv => `<button data-down="${esc(sv.name)}">If ${esc(sv.name)} goes down</button>`).join("")}</div>
-    ${probs.length ? `<h3>Problems in map.yml</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
+    ${probs.length ? `<h3>Problems</h3><pre>${esc(probs.join("\n"))}</pre>` : ""}`;
 }
 
 // ---------- jobs ----------
@@ -596,6 +631,81 @@ function jobsBlock(id){
   return `<h3>Jobs (${js.length})</h3><div class="list">${js.map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} ${resultText(j)}<small>${esc(schedText(j))} · ${esc(when(j))}</small></a>`).join("")}</div>`;
 }
 
+// ---------- tools ----------
+const KIND = {
+  read: ["Reads", "Only reads (the tool says so)"],
+  write: ["Writes", "Can change or delete things"],
+  unstated: ["Not stated", "The tool doesn't say whether it writes"],
+};
+const kindChip = k => `<span class="kind k-${k}" title="${esc(KIND[k][1])}">${KIND[k][0]}</span>`;
+const fmtK = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n ?? 0);
+const firstLine = d => (d || "").split(/\n|(?<=\.)\s/)[0];
+const backendTitle = b => b.service && by[b.service] ? by[b.service].title : b.name;
+let pendingBackend = null;
+
+function paramsTable(schema){
+  const props = schema?.properties || {}, req = new Set(schema?.required || []), keys = Object.keys(props);
+  if (!keys.length) return '<p class="mut">No inputs.</p>';
+  const typeOf = v => v.enum ? v.enum.map(x => JSON.stringify(x)).join(" | ")
+    : (Array.isArray(v.type) ? v.type.join(" | ") : v.type || (v.anyOf || v.oneOf ? "one of several" : "")) + (v.type === "array" && v.items?.type ? ` of ${v.items.type}` : "");
+  return `<table class="params"><tr><th>Input</th><th>Type</th><th>Notes</th></tr>${keys.map(k => {
+    const v = props[k] || {};
+    const notes = [req.has(k) ? "<b>required</b>" : "", v.description ? esc(v.description) : "", v.default !== undefined ? `default <code>${esc(JSON.stringify(v.default))}</code>` : ""].filter(Boolean).join(" · ");
+    return `<tr><td><code>${esc(k)}</code></td><td>${esc(typeOf(v))}</td><td>${notes}</td></tr>`;
+  }).join("")}</table>`;
+}
+function toolRow(t){
+  const first = firstLine(t.description);
+  const state = t.advertised ? "" : ` <span class="mut">· ${t.hidden === "duplicate" ? "hidden: " + esc(t.shadowedBy) + " already uses the name" : t.hidden === "too-long" ? "hidden: name too long" : "not offered: backend switched off"}</span>`;
+  return `<div class="trow ${t.advertised ? "" : "off"}">
+    <div><span class="tn">${esc(t.name)}</span>${kindChip(t.kind)} <span class="mut">~${fmtK(t.tokens)} tokens</span>${state}</div>
+    <div class="desc">${esc(first)}</div>
+    <details><summary>Details</summary>
+      ${t.description && t.description !== first ? `<p class="prewrap">${esc(t.description)}</p>` : ""}
+      ${paramsTable(t.inputSchema)}
+      ${t.originalName !== t.name ? `<p class="mut">Called on the backend as <code>${esc(t.originalName)}</code></p>` : ""}
+      <details><summary>Input schema as JSON</summary><pre>${esc(JSON.stringify(t.inputSchema, null, 2))}</pre></details>
+    </details>
+  </div>`;
+}
+function renderTools(){
+  const el = $("#tbackend"), cur = pendingBackend ?? el.value;
+  pendingBackend = null;
+  el.innerHTML = `<option value="">All backends</option>` + tools.backends.map(b => `<option value="${esc(b.name)}">${esc(backendTitle(b))}</option>`).join("");
+  el.value = cur;
+  const q = $("#tq").value.trim().toLowerCase(), only = el.value, kind = $("#tkind").value, showOff = $("#toff").checked;
+  const T = tools.totals || {};
+  let head;
+  if (!tools.configured) head = `<div class="banner" style="margin:0 0 14px">The gateway's tool list isn't set up for the catalog (GATEWAY_URL and GATEWAY_TOOLS_TOKEN).</div>`;
+  else head = (tools.error ? `<div class="banner" style="margin:0 0 14px">${esc(tools.error)}${tools.backends.length ? " Showing the last list fetched." : ""}</div>` : "") +
+    (tools.backends.length ? `<p class="tsum">${T.advertised} tools offered to AI clients, from ${T.backendsOn} of ${T.backends} backends · about ${fmtK(T.tokens)} tokens added to every request (definition size / 4, a rough guide) · tool lists are fetched when the gateway starts, so restart it after a backend's tools change</p>` : "");
+  const probs = (tools.problems || []).length ? `<div class="banner" style="margin:0 0 14px">${tools.problems.map(esc).join("<br>")}</div>` : "";
+  const secs = tools.backends.filter(b => (!only || b.name === only) && (showOff || b.enabled || only)).map(b => {
+    const list = b.tools.filter(t => (showOff || t.advertised || !b.enabled) && (!kind || t.kind === kind) &&
+      (!q || [t.name, t.description, b.name, b.service, backendTitle(b)].join(" ").toLowerCase().includes(q)));
+    if (!list.length && (q || kind)) return "";
+    const s = b.service && by[b.service];
+    const bad = b.status === "error" || b.status === "not-loaded";
+    return `<section class="tsec" id="tools-${esc(b.name)}">
+      <h2>${s ? `<a href="#${esc(s.id)}">${esc(s.title)}</a>` : esc(b.name)}${s ? ` <span class="mut">${esc(b.name)}</span>` : ""}${b.enabled ? "" : ` <span class="state st-stopped">switched off</span>`}${b.toolPrefix ? ` <span class="chip">prefix ${esc(b.toolPrefix)}</span>` : ""}${bad ? ` <span class="state st-stopped">${b.status === "error" ? "error" : "not loaded"}</span>` : ""}</h2>
+      <div class="mut">${b.tools.length} tools · ~${fmtK(b.tokens)} tokens${b.server ? ` · ${esc(b.server.name)} ${esc(b.server.version)}` : ""}${b.fetchedAt ? ` · list fetched ${ago(b.fetchedAt)}` : ""}${b.service ? "" : " · not linked to a service"}</div>
+      ${b.error ? `<div class="st-stopped">${esc(b.error)}</div>` : ""}
+      ${b.description ? `<p class="desc">${esc(b.description)}</p>` : ""}
+      ${b.instructions ? `<details><summary>Instructions the server gives AI clients</summary><p class="prewrap">${esc(b.instructions)}</p></details>` : ""}
+      ${list.map(toolRow).join("") || '<p class="mut">No tools</p>'}
+    </section>`;
+  }).join("");
+  $("#toolsBody").innerHTML = head + probs + (secs || (tools.configured ? '<div class="empty">No tools match</div>' : ""));
+}
+["tq","tbackend","tkind","toff"].forEach(id => $("#" + id).addEventListener("input", renderTools));
+function toolsBlock(id){
+  return (tools.backends || []).filter(b => b.service === id).map(b => {
+    const on = b.tools.filter(t => t.advertised).length;
+    return `<h3>AI tools (${on}${b.enabled ? "" : ", switched off"}) <span class="mut">· ~${fmtK(b.tokens)} tokens</span></h3><div class="list">${b.tools.map(t =>
+      `<a class="jlink" href="#tools" data-tb="${esc(b.name)}" data-tq="${esc(t.name)}">${esc(t.name)} ${kindChip(t.kind)}<small>${esc(firstLine(t.description))}</small></a>`).join("")}</div>`;
+  }).join("");
+}
+
 // ---------- list ----------
 function populateFilters(){
   const keep = (id, vals, label) => {
@@ -682,17 +792,20 @@ function setView(v){
   $("#mapView").classList.toggle("hidden", v !== "map");
   $("#listView").classList.toggle("hidden", v !== "list");
   $("#jobsView").classList.toggle("hidden", v !== "jobs");
+  $("#toolsView").classList.toggle("hidden", v !== "tools");
+  $("#tabTools").classList.toggle("on", v === "tools");
   $("#tabJobs").classList.toggle("on", v === "jobs");
   $("#mq").classList.toggle("hidden", v !== "map");
   $("#tabMap").classList.toggle("on", v === "map");
   $("#tabList").classList.toggle("on", v === "list");
   renderAll();
 }
-// links straight to a view: #map, #list, #jobs, #<service>, #down-<server>, #flow-3
+// links straight to a view: #map, #list, #jobs, #tools, #<service>, #down-<server>, #flow-3
 function readHash(){
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === "list") { view = "list"; return; }
   if (h === "jobs") { view = "jobs"; return; }
+  if (h === "tools") { view = "tools"; return; }
   view = "map";
   if (by[h]) st = { kind: "svc", id: h };
   else if (h.startsWith("down-")) st = { kind: "down", srv: h.slice(5) };
@@ -702,6 +815,7 @@ function readHash(){
 function hashFor(){
   if (view === "list") return "#list";
   if (view === "jobs") return "#jobs";
+  if (view === "tools") return "#tools";
   if (st.kind === "svc") return "#" + st.id;
   if (st.kind === "down") return "#down-" + st.srv;
   if (st.kind === "flow") return "#flow-" + st.i;
@@ -712,6 +826,8 @@ addEventListener("hashchange", () => { readHash(); setView(view); });
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-listq]");
   if (a) { $("#q").value = a.dataset.listq; $("#internal").checked = true; return; }
+  const tl = e.target.closest("a[data-tb]");
+  if (tl) { pendingBackend = tl.dataset.tb; $("#tq").value = tl.dataset.tq || ""; $("#tkind").value = ""; $("#toff").checked = true; return; }
   const jl = e.target.closest("a[data-jq]");
   if (jl) { $("#jq").value = jl.dataset.jq; $("#joff").checked = true; return; }
   if (view !== "map") return;

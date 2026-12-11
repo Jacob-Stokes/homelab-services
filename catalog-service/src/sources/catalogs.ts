@@ -77,6 +77,10 @@ export interface ServiceCatalogFile {
   // What this service needs to work: names of other services, or
   // { service, why }. Shows as lines on the Map and drives "what breaks".
   needs?: Array<string | { service: string; why?: string }>;
+  // The MCP gateway backend(s) that give AI tools for this service, by
+  // their gateway name (e.g. "actual-budget"). The Tools view and the
+  // service's side panel list their tools.
+  mcp?: string | string[];
   // set for entries that come from map.yml extras rather than a compose dir
   _extra?: boolean;
   // populated post-read by the scanner — absolute compose-dir path
