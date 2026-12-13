@@ -127,6 +127,13 @@ button.way:hover { background:#e9eaed }
 .srvtop > .icon { width:21px; height:21px; color:#575a63; flex:none }
 .srvtop > div { min-width:0 }
 .srvstat { font-size:12px; font-weight:500; margin-left:8px; letter-spacing:0 }
+.health { display:flex; flex-wrap:wrap; gap:6px 18px; padding:12px 0 2px; font-size:12.5px; color:var(--mut) }
+.health > span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
+.health b { color:var(--ink); font-weight:550; font-variant-numeric:tabular-nums }
+.meter { width:42px; height:6px; border-radius:3px; background:var(--soft); overflow:hidden }
+.meter i { display:block; height:100%; border-radius:3px; background:var(--ok) }
+.meter.warn i { background:var(--warn) }
+.meter.crit i { background:var(--err) }
 .downbtn {
   margin-left:auto;
   flex:none;
@@ -538,9 +545,28 @@ function drawStatic(){
     const stat = up ? "" : sv.status === "unknown" ? `<span class="srvstat mut">no metrics</span>` : `<span class="srvstat state st-stopped">${esc(sv.status)}</span>`;
     return `<div class="srv ${mine.length > 12 ? "big" : ""}" data-srv-card="${esc(sv.name)}">
       <div class="srvtop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h1M6 17.5h1"/></svg><div><h2>${esc(sv.name)}${stat}</h2><p class="mut">${esc(sv.summary || sv.description || "")}</p></div>${mine.length ? `<button class="downbtn" data-down="${esc(sv.name)}">Outage impact</button>` : ""}</div>
-      ${mine.length ? "" : `<p class="mut">Nothing hosted here yet.</p>`}<div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
+      ${health(sv)}${mine.length ? "" : `<p class="mut">Nothing hosted here yet.</p>`}<div class="groups">${groups.map(g => `<div class="grp"><h3>${esc(g)}</h3><div class="tiles">${mine.filter(s => s.group === g).map(tile).join("")}</div></div>`).join("")}</div>
     </div>`;
   }).join("");
+}
+function uptime(sec){
+  if (sec == null) return "";
+  const h = sec / 3600;
+  return h < 48 ? `${Math.max(1, Math.round(h))} hours` : `${Math.round(h / 24)} days`;
+}
+function meter(label, pct){
+  if (pct == null) return "";
+  const v = Math.max(0, Math.min(100, pct));
+  const cls = v >= 90 ? "crit" : v >= 65 ? "warn" : "";
+  return `<span title="${esc(label)} ${v.toFixed(1)}% (from Beszel)">${esc(label)} <span class="meter ${cls}"><i style="width:${v}%"></i></span><b>${Math.round(v)}%</b></span>`;
+}
+function health(sv){
+  if (sv.status !== "up") return "";
+  const parts = [meter("CPU", sv.cpuPct), meter("Memory", sv.memPct), meter("Disk", sv.diskPct)];
+  if (sv.uptimeSeconds != null) parts.push(`<span>Up <b>${uptime(sv.uptimeSeconds)}</b></span>`);
+  if (sv.containerCount) parts.push(`<span><b>${sv.containerCount}</b> containers</span>`);
+  const html = parts.filter(Boolean).join("");
+  return html ? `<div class="health">${html}</div>` : "";
 }
 function tile(s){
   const n = users(s.id).length;

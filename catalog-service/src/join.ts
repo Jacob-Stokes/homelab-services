@@ -106,6 +106,9 @@ export interface HostInfo {
   agentVersion?: string;
   uptimeSeconds?: number;
   containerCount?: number;
+  cpuPct?: number;
+  memPct?: number;
+  diskPct?: number;
 }
 
 export interface InfrastructureRecord {
@@ -297,6 +300,9 @@ export function buildCatalog(
       agentVersion: s.agentVersion,
       uptimeSeconds: s.uptimeSeconds,
       containerCount: s.containerCount,
+      cpuPct: s.cpuPct,
+      memPct: s.memPct,
+      diskPct: s.diskPct,
     })),
     access_apps: access.map((a) => ({
       name: a.name,

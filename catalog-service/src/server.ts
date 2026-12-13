@@ -281,6 +281,10 @@ app.get("/api/map", async (c) => {
     description: hostsHints[name]?.description,
     status: live.get(name)?.status ?? "unknown",
     uptimeSeconds: live.get(name)?.uptimeSeconds,
+    cpuPct: live.get(name)?.cpuPct,
+    memPct: live.get(name)?.memPct,
+    diskPct: live.get(name)?.diskPct,
+    containerCount: live.get(name)?.containerCount,
   }));
   const flowIds = map.flows.flatMap((f) => f.steps.flatMap((s) => s.ids));
   const known = new Set(services.map((s) => s.name));
