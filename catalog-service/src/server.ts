@@ -286,6 +286,8 @@ app.get("/api/map", async (c) => {
   const servers = [...new Set(order)].map((name) => ({
     name,
     summary: hostsHints[name]?.summary,
+    location: hostsHints[name]?.location,
+    platform: hostsHints[name]?.platform,
     description: hostsHints[name]?.description,
     status: live.get(name)?.status ?? "unknown",
     uptimeSeconds: live.get(name)?.uptimeSeconds,
@@ -429,6 +431,13 @@ app.get("/icons/:file", async (c) => {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
   });
 });
+
+for (const file of ["web.css", "web.js"]) {
+  app.get("/" + file, (c) => {
+    c.header("Content-Type", file.endsWith(".css") ? "text/css" : "text/javascript");
+    return c.body(fs.readFileSync(path.join(PUBLIC_DIR, file)));
+  });
+}
 
 app.get("/", (c) => {
   const indexPath = path.join(PUBLIC_DIR, "index.html");
