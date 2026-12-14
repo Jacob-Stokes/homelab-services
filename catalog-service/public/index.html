@@ -110,7 +110,7 @@ button.way:hover { background:#e9eaed }
 .r-internal .sw { background:currentColor; border-radius:1.5px }
 .way.on .sw,.tile.sel .sw { color:inherit }
 .servers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
-.srv,aside,.jobsec,.tsec,.rows:not(:empty) {
+.srv,aside,.jobsec,.tsec,.csec,.rows:not(:empty) {
   background:white;
   border:1px solid var(--line);
   border-radius:14px;
@@ -283,6 +283,15 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .tsec h2 a{color:var(--ink);text-decoration:none}
 .tsec h2 a:hover{text-decoration:underline}
 .tsec > details{margin:6px 0}
+.crow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) 150px 170px;gap:4px 18px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.crow .cn{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.crow .num{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.crow .num .meter{flex:none}
+.chead{color:var(--mut);font-size:12.5px;border-top:0;padding-bottom:2px}
+.csec h2{font-size:18px;margin:14px 0 2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.csec h2 .mut{font-size:13px;font-weight:400;letter-spacing:0}
+.csec > .health{padding:4px 0 10px}
+@media (max-width:700px){ .crow{grid-template-columns:minmax(0,1fr) 110px} .crow .csvc,.crow .cmemcol{display:none} .chead{display:none} }
 .trow{border-top:1px solid var(--line);padding:8px 0}
 .trow.off{opacity:.6}
 .tn{font-family:var(--mono);font-weight:600}
@@ -295,7 +304,8 @@ footer{padding:16px 0;color:var(--faint);font-size:12.5px}
 .params td,.params th{border-top:1px solid var(--line);padding:4px 8px 4px 0;text-align:left;vertical-align:top}
 .prewrap{white-space:pre-wrap}
 .controls { gap:10px; margin-bottom:20px }
-.rows:not(:empty),.jobsec,.tsec { padding:4px 22px 8px }
+.rows:not(:empty),.jobsec,.tsec,.csec { padding:4px 22px 8px }
+.csec { margin-bottom:16px }
 .row,.jrow,.trow { padding-block:15px }
 .row:last-child { border-bottom:0 }
 .row .desc,.jrow .desc,.trow .desc { margin:4px 0; color:var(--mut); line-height:1.55 }
@@ -374,6 +384,7 @@ main:not(#mapView) { max-width:1380px }
       <a href="#map" id="tabMap" class="on"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/></svg>Map</a>
       <a href="#list" id="tabList"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>List</a>
       <a href="#jobs" id="tabJobs"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2"/></svg>Jobs</a>
+      <a href="#containers" id="tabContainers"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>Containers</a>
       <a href="#tools" id="tabTools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7a2.2 2.2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4Z"/></svg>Tools</a>
     </nav>
     <span class="meta" id="meta">Loading</span>
@@ -433,6 +444,16 @@ main:not(#mapView) { max-width:1380px }
   <div id="jobsBody"></div>
 </main>
 
+<main id="containersView" class="hidden">
+  <div class="view-title"><h2>Containers</h2><span id="ccount" class="mut"></span></div>
+  <div class="controls">
+    <input type="search" id="cq" placeholder="Filter by container or service" aria-label="Filter containers">
+    <select id="chost" aria-label="Server"><option value="">All servers</option></select>
+    <select id="csort" aria-label="Sort"><option value="name">Sort by name</option><option value="mem">Sort by memory</option><option value="cpu">Sort by CPU</option></select>
+  </div>
+  <div id="containersBody"><div class="empty">Loading</div></div>
+</main>
+
 <main id="toolsView" class="hidden">
   <div class="view-title"><h2>MCP tools</h2></div>
   <div class="controls">
@@ -459,6 +480,7 @@ const SOURCE = { host: "", notes: " (map.yml)", catalog: " (catalog.yml)", auto:
 let data = { services: [], map: { servers: [], flows: [], hidden: [], problems: [] }, builtAt: null };
 let jobs = { jobs: [], hosts: [], problems: [] };
 let tools = { configured: false, backends: [], totals: {}, problems: [] };
+let ctrs = null;
 let by = {};
 let st = { kind: "home" };
 let view = "map";
@@ -515,7 +537,7 @@ async function load(){
 let loaded = false;
 
 function renderAll(){
-  if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else if (view === "tools") renderTools(); else renderList();
+  if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else if (view === "tools") renderTools(); else if (view === "containers") renderContainers(); else renderList();
 }
 
 // ---------- map: model ----------
@@ -877,6 +899,48 @@ function jobsBlock(id){
   return `<h3>Jobs (${js.length})</h3><div class="list">${js.map(j => `<a class="jlink" href="#jobs" data-jq="${esc(j.name)}">${esc(jobTitle(j))} ${resultText(j)}<small>${esc(schedText(j))} · ${esc(when(j))}</small></a>`).join("")}</div>`;
 }
 
+// ---------- containers ----------
+// Live from Beszel (running containers only), fetched when the tab is open.
+async function loadContainers(){
+  try { ctrs = await getJSON("/api/containers"); }
+  catch (e) { ctrs = ctrs || { hosts: [], error: "Containers could not be loaded: " + e.message }; }
+  if (view === "containers") renderContainers();
+}
+const fmtMem = mb => mb == null ? "" : mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
+function renderContainers(){
+  if (!ctrs) { loadContainers(); return; }
+  const el = $("#chost"), cur = el.value;
+  el.innerHTML = `<option value="">All servers</option>` + ctrs.hosts.map(h => `<option>${esc(h.name)}</option>`).join("");
+  el.value = cur;
+  const q = $("#cq").value.trim().toLowerCase(), only = el.value, sort = $("#csort").value;
+  const total = ctrs.hosts.reduce((t, h) => t + h.count, 0);
+  $("#ccount").textContent = `${total} running on ${ctrs.hosts.length} servers · from Beszel`;
+  const order = { name: (a, b) => a.name.localeCompare(b.name), mem: (a, b) => (b.memMB || 0) - (a.memMB || 0), cpu: (a, b) => (b.cpuPct || 0) - (a.cpuPct || 0) }[sort];
+  const head = `<div class="crow chead"><div>Container</div><div class="csvc">Service</div><div>CPU</div><div class="cmemcol">Memory</div></div>`;
+  const secs = ctrs.hosts.filter(h => !only || h.name === only).map(h => {
+    const list = h.containers.filter(c => !q || [c.name, c.service, c.service && by[c.service]?.title].join(" ").toLowerCase().includes(q)).sort(order);
+    if (!list.length && q) return "";
+    const maxMem = Math.max(1, ...h.containers.map(c => c.memMB || 0));
+    const rows = list.map(c => {
+      const s = c.service && by[c.service];
+      const svc = s ? `<a class="link" href="#${esc(s.id || s.name)}">${esc(s.title || s.name)}</a>` : `<span class="mut">${c.service ? esc(c.service) : "not in catalog"}</span>`;
+      const cpu = Math.max(0, c.cpuPct || 0);
+      return `<div class="crow"><div class="cn">${esc(c.name)}</div><div class="csvc">${svc}</div>
+        <div class="num"><span class="meter ${cpu >= 90 ? "crit" : cpu >= 65 ? "warn" : ""}"><i style="width:${Math.min(100, cpu)}%"></i></span>${cpu.toFixed(cpu < 10 ? 1 : 0)}%</div>
+        <div class="num cmemcol"><span class="meter"><i style="width:${Math.round((c.memMB || 0) / maxMem * 100)}%"></i></span>${fmtMem(c.memMB)}</div></div>`;
+    }).join("");
+    const stat = h.status === "up" ? "" : ` <span class="state st-stopped">${esc(h.status)}</span>`;
+    return `<section class="csec" id="ctr-${esc(h.name)}">
+      <h2>${esc(h.name)}${stat} <span class="mut">${h.count} containers · ${fmtMem(h.memMB)} in use by containers</span></h2>
+      ${health({ ...h, uptimeSeconds: null, containerCount: 0 })}
+      ${list.length ? head + rows : '<p class="mut">No containers reported.</p>'}
+    </section>`;
+  }).join("");
+  $("#containersBody").innerHTML = (ctrs.error ? `<div class="banner" style="margin:0 0 14px">Beszel: ${esc(ctrs.error)}</div>` : "") +
+    (secs || '<div class="empty">No containers match</div>');
+}
+["cq","chost","csort"].forEach(id => $("#" + id).addEventListener("input", renderContainers));
+
 // ---------- tools ----------
 const KIND = {
   read: ["Reads", "Only reads (the tool says so)"],
@@ -1042,6 +1106,9 @@ function setView(v){
   $("#listView").classList.toggle("hidden", v !== "list");
   $("#jobsView").classList.toggle("hidden", v !== "jobs");
   $("#toolsView").classList.toggle("hidden", v !== "tools");
+  $("#containersView").classList.toggle("hidden", v !== "containers");
+  $("#tabContainers").classList.toggle("on", v === "containers");
+  if (v === "containers") loadContainers();
   $("#tabTools").classList.toggle("on", v === "tools");
   $("#tabJobs").classList.toggle("on", v === "jobs");
   document.querySelectorAll(".tabs a").forEach(tab => {
@@ -1058,6 +1125,7 @@ function readHash(){
   if (h === "list") { view = "list"; return; }
   if (h === "jobs") { view = "jobs"; return; }
   if (h === "tools") { view = "tools"; return; }
+  if (h === "containers") { view = "containers"; return; }
   view = "map";
   if (by[h]) st = { kind: "svc", id: h };
   else if (h.startsWith("down-")) st = { kind: "down", srv: h.slice(5) };
@@ -1068,6 +1136,7 @@ function hashFor(){
   if (view === "list") return "#list";
   if (view === "jobs") return "#jobs";
   if (view === "tools") return "#tools";
+  if (view === "containers") return "#containers";
   if (st.kind === "svc") return "#" + st.id;
   if (st.kind === "down") return "#down-" + st.srv;
   if (st.kind === "flow") return "#flow-" + st.i;
@@ -1137,7 +1206,7 @@ document.fonts?.ready.then(redrawWires);
 let drawnFromSaved = showSaved();
 if (drawnFromSaved) setView(view);
 load().then(() => { if (!drawnFromSaved) setView(view); });
-setInterval(load, 60_000);
+setInterval(() => { load(); if (view === "containers") loadContainers(); }, 60_000);
 </script>
 </body>
 </html>

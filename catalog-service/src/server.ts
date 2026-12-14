@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-import { fetchBeszelState } from "./sources/beszel.js";
+import { fetchBeszelState, BeszelState } from "./sources/beszel.js";
 import { readTunnelRoutes, readTunnelId } from "./sources/tunnel.js";
 import { fetchAccessApps } from "./sources/access.js";
 import { readCatalogHints } from "./sources/catalogs.js";
@@ -94,6 +94,7 @@ function buildToolsView(inv: GatewayInventory | null, hints: ServiceCatalogFile[
 
 interface CatalogCache {
   tools: ToolsView;
+  beszel: BeszelState;
   services: ServiceRecord[];
   infra: ReturnType<typeof buildCatalog>["infra"];
   map: MapFile;
@@ -117,9 +118,11 @@ async function rebuild(): Promise<CatalogCache> {
 async function buildFresh(): Promise<CatalogCache> {
   try {
     let toolsError: string | undefined;
-    const [beszel, accessApps, gateway] = await Promise.all([
+    let beszelError: string | undefined;
+    const [fetched, accessApps, gateway] = await Promise.all([
       fetchBeszelState().catch((e) => {
         console.error("beszel failed:", e.message);
+        beszelError = e.message;
         return { systems: [], containers: [] };
       }),
       fetchAccessApps().catch((e) => {
@@ -134,6 +137,10 @@ async function buildFresh(): Promise<CatalogCache> {
           })
         : Promise.resolve(null),
     ]);
+    // keep the last good Beszel data through a Beszel restart
+    const beszel: BeszelState = !beszelError || !cache?.beszel.systems.length
+      ? { ...fetched, error: beszelError }
+      : { ...cache.beszel, error: beszelError };
     const tunnel = readTunnelRoutes();
     const map = readMap();
     const scanned = readCatalogHints();
@@ -148,7 +155,7 @@ async function buildFresh(): Promise<CatalogCache> {
       : { ...cache.tools, error: toolsError };
     const noIcon = await missingIcons(services.flatMap((s) => (s.icon_url ? [s.icon_url] : [])));
     for (const s of services) if (s.icon_url && noIcon.has(s.icon_url)) delete s.icon_url;
-    cache = { services, infra, map, problems: [...problems, ...tools.problems], tools, builtAt: Date.now() };
+    cache = { services, infra, map, problems: [...problems, ...tools.problems], tools, beszel, builtAt: Date.now() };
     return cache;
   } catch (e: any) {
     return (cache = {
@@ -157,6 +164,7 @@ async function buildFresh(): Promise<CatalogCache> {
       map: cache?.map ?? { auto: {}, services: {}, extras: [], links: [], flows: [], jobs: {} },
       problems: cache?.problems ?? [],
       tools: cache?.tools ?? buildToolsView(null, [], e.message),
+      beszel: cache?.beszel ?? { systems: [], containers: [], error: e.message },
       builtAt: Date.now(),
       error: e.message,
     });
@@ -322,6 +330,40 @@ app.get("/api/jobs", async (c) => {
   const svc = c.req.query("service");
   const jobs = svc ? r.jobs.filter((j) => j.services.includes(svc)) : r.jobs;
   return c.json({ count: jobs.length, hosts: r.hosts, problems: r.problems, jobs });
+});
+
+// Containers: every running container Beszel reports, grouped by server,
+// with its current CPU and memory and the catalog service it belongs to.
+// ?host=<name> keeps one server.
+app.get("/api/containers", async (c) => {
+  const { services, beszel, builtAt } = await rebuild();
+  const owner = new Map<string, string>();
+  for (const s of services) for (const n of s.containers ?? []) owner.set(`${s.host}/${n}`, s.name);
+  const only = c.req.query("host");
+  const hosts = beszel.systems
+    .filter((h) => !only || h.name === only)
+    .map((h) => {
+      const containers = beszel.containers
+        .filter((x) => x.systemId === h.id)
+        .map((x) => ({
+          name: x.name,
+          service: owner.get(`${h.name}/${x.name}`) ?? null,
+          cpuPct: x.cpu,
+          memMB: x.memMB,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return {
+        name: h.name,
+        status: h.status,
+        cpuPct: h.cpuPct,
+        memPct: h.memPct,
+        diskPct: h.diskPct,
+        count: containers.length,
+        memMB: Math.round(containers.reduce((t, x) => t + (x.memMB || 0), 0)),
+        containers,
+      };
+    });
+  return c.json({ builtAt: new Date(builtAt).toISOString(), error: beszel.error, hosts });
 });
 
 // Glossary: the "where does X live" routing map. Agents should hit this

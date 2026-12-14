@@ -110,6 +110,7 @@ export async function fetchContainers(
 export interface BeszelState {
   systems: BeszelSystem[];
   containers: BeszelContainer[];
+  error?: string;
 }
 
 export async function fetchBeszelState(): Promise<BeszelState> {
