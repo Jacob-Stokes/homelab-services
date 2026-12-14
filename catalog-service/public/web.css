@@ -5,7 +5,7 @@ main#webView { max-width:1680px }
   display:grid;
   grid-template-columns:minmax(0,1fr) clamp(315px,25vw,390px);
   gap:20px;
-  --web-height:clamp(740px,calc(100dvh - 190px),1120px);
+  --web-height:clamp(740px,calc(100dvh - var(--header) - 126px),1120px);
 }
 #webGraph,#webInspector {
   min-width:0;
@@ -120,16 +120,8 @@ a.web-item:hover { background:var(--soft); border-radius:8px }
   .web-info .health { max-width:420px }
   .web-info .health > span:not(:has(.meter)) { justify-content:start }
   #webSearch { width:100% }
-  .tabs { gap:16px }
-}
-@media(max-width:820px) {
-  .tabs .icon { display:none }
-  .bar { gap:16px }
 }
 @media(max-width:660px) {
-  .bar { gap:0 }
-  .tabs { gap:6px }
-  .tabs a { font-size:12px }
   #webGraph { display:block; padding:16px }
   .web-links { display:none }
   .web-root,.web-place { width:max-content }
@@ -144,7 +136,4 @@ a.web-item:hover { background:var(--soft); border-radius:8px }
   .web-platform { width:100% }
   .web-info { padding:16px }
   .web-switch { gap:14px; font-size:13px }
-}
-@media(max-width:355px) {
-  .tabs { overflow-x:auto; gap:12px }
 }
