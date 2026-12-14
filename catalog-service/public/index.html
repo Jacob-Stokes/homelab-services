@@ -375,6 +375,7 @@ main:not(#mapView) { max-width:1380px }
   .krow .rmeta { overflow-wrap:anywhere }
 }
 </style>
+<link rel="stylesheet" href="/web.css">
 </head>
 <body>
 <header>
@@ -382,6 +383,7 @@ main:not(#mapView) { max-width:1380px }
     <h1><svg class="brand" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Catalog</h1>
     <nav class="tabs" aria-label="View">
       <a href="#map" id="tabMap" class="on"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/></svg>Map</a>
+      <a href="#web" id="tabWeb"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/></svg>Web</a>
       <a href="#list" id="tabList"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>List</a>
       <a href="#jobs" id="tabJobs"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2"/></svg>Jobs</a>
       <a href="#containers" id="tabContainers"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>Containers</a>
@@ -406,6 +408,18 @@ main:not(#mapView) { max-width:1380px }
       <div class="servers" id="servers"></div>
     </section>
     <aside id="side" aria-live="polite"></aside>
+  </div>
+</main>
+
+<main id="webView" class="hidden">
+  <div class="view-title">
+    <h2>Infrastructure web</h2>
+    <span class="mut" id="webTotals"></span>
+    <input type="search" id="webSearch" placeholder="Find a host, location or service" aria-label="Find a host, location or service">
+  </div>
+  <div class="web-layout">
+    <section id="webGraph" aria-label="Machines grouped by location"></section>
+    <section id="webInspector" aria-label="Selected machine" tabindex="-1"></section>
   </div>
 </main>
 
@@ -465,6 +479,7 @@ main:not(#mapView) { max-width:1380px }
   <div id="toolsBody"></div>
 </main>
 
+<script src="/web.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 // icons come from this page's own address (see /icons in server.ts)
@@ -537,6 +552,7 @@ async function load(){
 let loaded = false;
 
 function renderAll(){
+  if (view === "web") return web.render();
   if (view === "map") { drawStatic(); apply(); } else if (view === "jobs") renderJobs(); else if (view === "tools") renderTools(); else if (view === "containers") renderContainers(); else renderList();
 }
 
@@ -905,6 +921,7 @@ async function loadContainers(){
   try { ctrs = await getJSON("/api/containers"); }
   catch (e) { ctrs = ctrs || { hosts: [], error: "Containers could not be loaded: " + e.message }; }
   if (view === "containers") renderContainers();
+  if (view === "web") web.render();
 }
 const fmtMem = mb => mb == null ? "" : mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
 function renderContainers(){
@@ -1102,13 +1119,15 @@ $("#createKey").addEventListener("click", async () => {
 // ---------- navigation ----------
 function setView(v){
   view = v;
+  $("#webView").classList.toggle("hidden", v !== "web");
+  $("#tabWeb").classList.toggle("on", v === "web");
   $("#mapView").classList.toggle("hidden", v !== "map");
   $("#listView").classList.toggle("hidden", v !== "list");
   $("#jobsView").classList.toggle("hidden", v !== "jobs");
   $("#toolsView").classList.toggle("hidden", v !== "tools");
   $("#containersView").classList.toggle("hidden", v !== "containers");
   $("#tabContainers").classList.toggle("on", v === "containers");
-  if (v === "containers") loadContainers();
+  if (v === "containers" || v === "web") loadContainers();
   $("#tabTools").classList.toggle("on", v === "tools");
   $("#tabJobs").classList.toggle("on", v === "jobs");
   document.querySelectorAll(".tabs a").forEach(tab => {
@@ -1122,6 +1141,11 @@ function setView(v){
 // links straight to a view: #map, #list, #jobs, #tools, #<service>, #down-<server>, #flow-3
 function readHash(){
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "web" || h.startsWith("web/")) {
+    view = "web";
+    web.open(h.slice(4));
+    return;
+  }
   if (h === "list") { view = "list"; return; }
   if (h === "jobs") { view = "jobs"; return; }
   if (h === "tools") { view = "tools"; return; }
@@ -1206,7 +1230,7 @@ document.fonts?.ready.then(redrawWires);
 let drawnFromSaved = showSaved();
 if (drawnFromSaved) setView(view);
 load().then(() => { if (!drawnFromSaved) setView(view); });
-setInterval(() => { load(); if (view === "containers") loadContainers(); }, 60_000);
+setInterval(() => { load(); if (view === "containers" || view === "web") loadContainers(); }, 60_000);
 </script>
 </body>
 </html>

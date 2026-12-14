@@ -21,7 +21,14 @@ export interface GlossaryFile {
 }
 
 export interface HostsFile {
-  hosts?: Record<string, { description?: string; summary?: string; tunnel_uuid?: string; cloudflare_zone_id?: string }>;
+  hosts?: Record<string, {
+    description?: string;
+    summary?: string;
+    location?: string;
+    platform?: string;
+    tunnel_uuid?: string;
+    cloudflare_zone_id?: string;
+  }>;
 }
 
 export function readGlossary(): GlossaryFile {
